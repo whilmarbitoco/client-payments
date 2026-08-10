@@ -1,0 +1,42 @@
+<script lang="ts">
+	import { enhanceFeedback } from '$lib/utils/enhance';
+	let { form } = $props();
+</script>
+
+<svelte:head><title>Sign in — Payment Tracker</title></svelte:head>
+
+<h1 class="text-lg font-semibold text-gray-900">Sign in</h1>
+<p class="mt-1 text-sm text-gray-500">Welcome back.</p>
+
+{#if form?.message}
+	<p
+		class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+		role="alert"
+	>
+		{form.message}
+	</p>
+{/if}
+
+<form method="POST" action="?/signInEmail" use:enhanceFeedback class="mt-6 space-y-4">
+	<div>
+		<label for="email" class="mb-1 block text-sm font-medium text-gray-700">Email</label>
+		<input id="email" name="email" type="email" autocomplete="email" required class="field" />
+	</div>
+	<div>
+		<label for="password" class="mb-1 block text-sm font-medium text-gray-700">Password</label>
+		<input
+			id="password"
+			name="password"
+			type="password"
+			autocomplete="current-password"
+			required
+			class="field"
+		/>
+	</div>
+	<button type="submit" class="btn-primary btn-lg w-full">Sign in</button>
+</form>
+
+<p class="mt-6 text-sm text-gray-500">
+	No account yet?
+	<a href="/signup" class="font-medium text-blue-700 hover:text-blue-800">Create one</a>
+</p>

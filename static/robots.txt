@@ -1,0 +1,3 @@
+# Public project pages are capability links: never index them.
+User-agent: *
+Disallow: /p/

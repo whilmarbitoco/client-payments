@@ -1,0 +1,246 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/typography';
+
+/*
+ * Design system: "the ledger".
+ *
+ * The subject is money owed and money paid, so the interface borrows from
+ * accounting stationery — warm paper, hairline rules, ink-dark type, and every
+ * figure set in tabular monospace so columns of pesos line up and can be
+ * compared at a glance. Colour is reserved for meaning: green is money that
+ * arrived, sienna is money still owed, ochre is something that needs attention.
+ *
+ * The palette is installed over Tailwind's default scales so the whole app
+ * inherits it, rather than sprinkling one-off hex values through the markup.
+ */
+@theme {
+	/* Paper and ink: a warm neutral ramp with a faint green cast. */
+	--color-gray-50: #f7f6f2;
+	--color-gray-100: #efeee8;
+	--color-gray-200: #e1dfd7;
+	--color-gray-300: #cbc8bd;
+	--color-gray-400: #a3a196;
+	--color-gray-500: #767a72;
+	--color-gray-600: #5a5f57;
+	--color-gray-700: #454a44;
+	--color-gray-800: #2a2f2b;
+	--color-gray-900: #141a17;
+
+	/* Primary: ledger green. Replaces Tailwind blue everywhere. */
+	--color-blue-50: #e8f1ed;
+	--color-blue-100: #d5e6de;
+	--color-blue-200: #bbd5ca;
+	--color-blue-300: #8fbcaa;
+	--color-blue-400: #4d9a80;
+	--color-blue-500: #177f66;
+	--color-blue-600: #0e5c4a;
+	--color-blue-700: #0b4a3c;
+	--color-blue-800: #093a2f;
+
+	/* Received / settled. */
+	--color-green-50: #e7f2ea;
+	--color-green-200: #bedcc6;
+	--color-green-500: #2e8b57;
+	--color-green-600: #22754a;
+	--color-green-700: #1b5e3b;
+	--color-green-800: #154a2f;
+
+	/* Owed / overdue / destructive: burnt sienna, not alarm red. */
+	--color-red-50: #faede9;
+	--color-red-200: #efccc1;
+	--color-red-500: #c0553a;
+	--color-red-600: #a8442a;
+	--color-red-700: #8b3722;
+	--color-red-800: #6f2c1b;
+
+	/* Needs attention: ochre. */
+	--color-amber-50: #faf1dc;
+	--color-amber-200: #ecd9a8;
+	--color-amber-600: #9a6b12;
+	--color-amber-700: #7e570f;
+
+	/* Overpaid: muted plum, distinct from every other state. */
+	--color-purple-50: #f1ecf5;
+	--color-purple-600: #6b4e8c;
+	--color-purple-700: #573f72;
+
+	--font-sans:
+		'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+	/* Crisp, document-like corners rather than soft cards. */
+	--radius-sm: 3px;
+	--radius-md: 4px;
+	--radius-lg: 6px;
+	--radius-xl: 8px;
+	--radius-2xl: 10px;
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+	}
+
+	body {
+		@apply bg-gray-50 text-gray-900 antialiased;
+		font-feature-settings: 'cv05' 1;
+	}
+
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.017em;
+	}
+
+	h1 {
+		letter-spacing: -0.025em;
+	}
+
+	/* One focus treatment for the whole app, always visible on keyboard. */
+	:focus-visible {
+		outline: 2px solid var(--color-blue-600);
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+
+	::selection {
+		background: var(--color-blue-100);
+	}
+
+	/* Inputs sit on paper, not pure white, so fields read as writable areas. */
+	input,
+	select,
+	textarea {
+		font-size: 0.875rem;
+	}
+
+	[disabled] {
+		cursor: not-allowed;
+	}
+}
+
+@layer components {
+	/*
+	 * Every figure in the app — pesos, percentages, quantities, dates,
+	 * reference numbers — is set in tabular monospace so that stacked amounts
+	 * align on the decimal and can be compared without reading them.
+	 */
+	.num {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+	}
+
+	/* Small structural label: section eyebrows, table headers, metric captions. */
+	.eyebrow {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-gray-500);
+	}
+
+	/*
+	 * Tailwind v4 cannot `@apply` a custom class, so the shared button shape is
+	 * declared once as a grouped selector and each variant only adds colour.
+	 */
+	.btn,
+	.btn-primary,
+	.btn-quiet,
+	.btn-danger {
+		@apply inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-100;
+	}
+
+	.btn-primary {
+		@apply bg-blue-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)];
+	}
+
+	.btn-primary:hover {
+		@apply bg-blue-700;
+	}
+
+	.btn-quiet {
+		@apply border border-gray-300 bg-white text-gray-700;
+	}
+
+	.btn-quiet:hover {
+		@apply border-gray-400 bg-gray-50;
+	}
+
+	.btn-danger {
+		@apply border border-red-200 bg-white text-red-700;
+	}
+
+	.btn-danger:hover {
+		@apply border-red-500 bg-red-50;
+	}
+
+	/* Declared after the variants so the larger padding wins. */
+	.btn-lg {
+		@apply px-4 py-2.5;
+	}
+
+	button.is-pending {
+		pointer-events: none;
+		opacity: 0.6;
+	}
+
+	.field {
+		@apply block w-full rounded-md border-gray-300 bg-white text-sm text-gray-900 shadow-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500;
+	}
+
+	.card {
+		@apply rounded-lg border border-gray-200 bg-white;
+	}
+
+	/*
+	 * Accounting rules. A single rule closes a column of figures, a double rule
+	 * sits under the final total — the convention a bookkeeper would expect.
+	 */
+	.rule-total {
+		border-top: 1px solid var(--color-gray-300);
+	}
+
+	.rule-final {
+		border-top: 3px double var(--color-gray-400);
+	}
+
+	/* Leader dots run from the label to its amount, as on a printed statement. */
+	.leader {
+		flex: 1 1 auto;
+		margin: 0 0.5rem;
+		border-bottom: 1px dotted var(--color-gray-300);
+		transform: translateY(-0.25rem);
+	}
+}
+
+@media print {
+	.no-print {
+		display: none !important;
+	}
+
+	body {
+		background: #fff;
+	}
+
+	.card {
+		border-color: #d4d2ca;
+		break-inside: avoid;
+	}
+
+	a[href]::after {
+		content: '';
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
