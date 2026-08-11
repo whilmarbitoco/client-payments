@@ -180,12 +180,13 @@
 						<tbody class="divide-y divide-gray-100">
 							{#each data.items as item}
 								<tr class="group">
-									<td class="px-4 py-2.5">
+									<!-- The item names the row, so it is the row's header cell. -->
+									<th scope="row" class="px-4 py-2.5 text-left font-normal">
 										<p class="font-medium text-gray-900">{item.name}</p>
 										{#if item.description}
 											<p class="mt-0.5 text-xs text-gray-500">{item.description}</p>
 										{/if}
-									</td>
+									</th>
 									<td class="num px-4 py-2.5 text-right text-gray-600">{item.quantity}</td>
 									<td class="num px-4 py-2.5 text-right text-gray-600">
 										{formatMoney(item.unitPriceCents)}
@@ -196,7 +197,7 @@
 									<td class="px-4 py-2.5 text-right">
 										<button
 											type="button"
-											class="text-xs font-medium text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100"
+											class="text-xs font-medium text-gray-500 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100 pointer-fine:opacity-0"
 											onclick={() => (itemModal = { open: true, row: item })}
 										>
 											Edit
@@ -251,7 +252,7 @@
 							</div>
 							<button
 								type="button"
-								class="text-xs font-medium text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100"
+								class="text-xs font-medium text-gray-500 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100 pointer-fine:opacity-0"
 								onclick={() => (adjustmentModal = { open: true, row: adjustment })}
 							>
 								Edit
@@ -312,7 +313,7 @@
 									</div>
 									<button
 										type="button"
-										class="text-xs font-medium text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100"
+										class="text-xs font-medium text-gray-500 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100 pointer-fine:opacity-0"
 										onclick={() => (scheduleModal = { open: true, row: schedule })}
 									>
 										Edit
@@ -503,7 +504,7 @@
 									</button>
 								</form>
 								<div
-									class="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+									class="flex transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0"
 								>
 									<form method="POST" action="?/moveMilestone" use:enhanceFeedback={{}}>
 										<input type="hidden" name="milestoneId" value={milestone.id} />
@@ -532,7 +533,7 @@
 								</div>
 								<button
 									type="button"
-									class="text-xs font-medium text-gray-500 opacity-0 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100"
+									class="text-xs font-medium text-gray-500 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100 pointer-fine:opacity-0"
 									onclick={() => (milestoneModal = { open: true, row: milestone })}
 								>
 									Edit
@@ -594,7 +595,7 @@
 										confirmLabel: 'Delete file'
 									}}
 									use:enhanceFeedback={{ successMessage: 'File deleted.' }}
-									class="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+									class="transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0"
 								>
 									<input type="hidden" name="fileId" value={file.id} />
 									<button type="submit" class="btn-danger">Delete</button>

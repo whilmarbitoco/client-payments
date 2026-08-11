@@ -32,13 +32,16 @@
 		e.preventDefault();
 		close(false);
 	}}
-	class="m-auto w-[92vw] max-w-md rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-xl backdrop:bg-gray-900/40"
+	role="alertdialog"
+	aria-labelledby="confirm-title"
+	aria-describedby="confirm-message"
+	class="m-auto max-h-[85dvh] w-[92vw] max-w-md overflow-y-auto rounded-xl border border-gray-200 bg-white p-0 text-gray-900 shadow-xl backdrop:bg-gray-900/40"
 >
 	{#if request}
 		<div class="p-6">
-			<h2 class="text-lg font-semibold text-gray-900">{request.title}</h2>
-			<p class="mt-2 text-sm text-gray-600">{request.message}</p>
-			<div class="mt-6 flex justify-end gap-3">
+			<h2 id="confirm-title" class="text-lg font-semibold text-gray-900">{request.title}</h2>
+			<p id="confirm-message" class="mt-2 text-sm text-gray-600">{request.message}</p>
+			<div class="mt-6 flex flex-wrap justify-end gap-3">
 				<button type="button" class="btn-quiet btn-lg" onclick={() => close(false)}>
 					Cancel
 				</button>

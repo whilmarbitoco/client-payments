@@ -33,8 +33,8 @@
 	bottom — what the project is, what it costs, what has been paid, where it
 	stands — and prints cleanly if the client wants a paper copy.
 -->
-<div class="min-h-screen bg-gray-50 py-8 sm:py-14">
-	<div class="mx-auto w-full max-w-2xl px-4 sm:px-6">
+<div class="min-h-screen bg-gray-50 py-8 sm:py-14 print:bg-white print:py-0">
+	<div class="mx-auto w-full max-w-2xl px-4 sm:px-6 print:max-w-none print:px-0">
 		<header class="rounded-t-lg border border-gray-200 bg-white px-5 py-6 sm:px-8 sm:py-8">
 			<div class="flex items-start justify-between gap-4">
 				<div class="min-w-0">
@@ -155,13 +155,14 @@
 								{/if}
 							</p>
 							{#if payment.proofAvailable}
+								<!-- Sized for a thumb: clients open this page on a phone. -->
 								<a
 									href={`/p/${data.token}/proof/${payment.id}`}
 									target="_blank"
 									rel="noopener"
-									class="mt-1.5 inline-block text-xs font-medium text-blue-700 hover:text-blue-800"
+									class="mt-0.5 inline-flex min-h-10 items-center text-xs font-medium text-blue-700 hover:text-blue-800"
 								>
-									View payment proof
+									View payment proof<span class="sr-only"> (opens in a new tab)</span>
 								</a>
 							{/if}
 						</li>

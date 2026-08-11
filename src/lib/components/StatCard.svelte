@@ -29,7 +29,11 @@
 	}`}
 >
 	<p class="eyebrow">{label}</p>
-	<p class={`num mt-2 text-[1.6rem] leading-none font-semibold ${toneClasses[tone]}`}>{value}</p>
+	<!-- Seven-figure amounts are one unbreakable "word"; without this they push the
+	     page sideways in a narrow grid column. -->
+	<p class={`num mt-2 text-[1.6rem] leading-none font-semibold break-words ${toneClasses[tone]}`}>
+		{value}
+	</p>
 	{#if hint}
 		<p class="mt-2 text-xs text-gray-500">{hint}</p>
 	{/if}

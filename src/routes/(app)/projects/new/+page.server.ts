@@ -7,8 +7,11 @@ import { fieldErrors, firstError } from '$lib/validation/common';
 import { formObject, formRows } from '$lib/validation/forms';
 import {
 	ADJUSTMENT_FIELDS,
+	ADJUSTMENT_IGNORED_FIELDS,
 	ITEM_FIELDS,
+	ITEM_IGNORED_FIELDS,
 	MILESTONE_FIELDS,
+	MILESTONE_IGNORED_FIELDS,
 	SCHEDULE_FIELDS,
 	projectCreateSchema
 } from '$lib/validation/projects';
@@ -27,9 +30,9 @@ export const actions: Actions = {
 
 		const parsed = projectCreateSchema.safeParse({
 			project: formObject(data),
-			items: formRows(data, ITEM_FIELDS),
-			adjustments: formRows(data, ADJUSTMENT_FIELDS),
-			milestones: formRows(data, MILESTONE_FIELDS),
+			items: formRows(data, ITEM_FIELDS, { ignore: ITEM_IGNORED_FIELDS }),
+			adjustments: formRows(data, ADJUSTMENT_FIELDS, { ignore: ADJUSTMENT_IGNORED_FIELDS }),
+			milestones: formRows(data, MILESTONE_FIELDS, { ignore: MILESTONE_IGNORED_FIELDS }),
 			schedules: formRows(data, SCHEDULE_FIELDS)
 		});
 

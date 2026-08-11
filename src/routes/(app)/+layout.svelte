@@ -52,6 +52,14 @@
 {/snippet}
 
 <div class="min-h-screen bg-gray-50">
+	<!-- Invisible until tabbed to: lets keyboard users skip the whole nav rail. -->
+	<a
+		href="#main-content"
+		class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-gray-300 focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-gray-900"
+	>
+		Skip to content
+	</a>
+
 	<!-- Desktop: the sidebar carries navigation and identity, so no top chrome. -->
 	<aside
 		class="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-gray-200 bg-white md:flex"
@@ -126,7 +134,10 @@
 					<span class="text-sm font-semibold tracking-tight text-gray-900">Payment Tracker</span>
 				</a>
 				<form method="POST" action="/signout">
-					<button type="submit" class="text-xs font-medium text-gray-500 hover:text-gray-900">
+					<button
+						type="submit"
+						class="-mr-2 rounded-md px-2 py-2.5 text-xs font-medium text-gray-500 hover:text-gray-900"
+					>
 						Sign out
 					</button>
 				</form>
@@ -147,7 +158,13 @@
 			</nav>
 		</header>
 
-		<main class="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-9">{@render children()}</main>
+		<main
+			id="main-content"
+			tabindex="-1"
+			class="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-9"
+		>
+			{@render children()}
+		</main>
 	</div>
 </div>
 

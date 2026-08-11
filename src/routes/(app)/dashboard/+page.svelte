@@ -68,7 +68,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{project.id}"
-									class="truncate font-medium text-gray-900 hover:text-blue-600"
+									class="block truncate font-medium text-gray-900 hover:text-blue-600"
 								>
 									{project.name}
 								</a>
@@ -97,7 +97,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{project.id}"
-									class="truncate font-medium text-gray-900 hover:text-blue-600"
+									class="block truncate font-medium text-gray-900 hover:text-blue-600"
 								>
 									{project.name}
 								</a>
@@ -129,7 +129,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{entry.projectId}"
-									class="truncate font-medium text-gray-900 hover:text-blue-600"
+									class="block truncate font-medium text-gray-900 hover:text-blue-600"
 								>
 									{entry.name}
 								</a>
@@ -167,7 +167,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{row.projectId}"
-									class="truncate font-medium text-gray-900 hover:text-blue-600"
+									class="block truncate font-medium text-gray-900 hover:text-blue-600"
 								>
 									{row.projectName}
 								</a>

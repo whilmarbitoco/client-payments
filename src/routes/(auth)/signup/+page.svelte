@@ -35,9 +35,10 @@
 			autocomplete="new-password"
 			minlength="8"
 			required
+			aria-describedby="password-hint"
 			class="field"
 		/>
-		<p class="mt-1 text-xs text-gray-500">At least 8 characters</p>
+		<p id="password-hint" class="mt-1 text-xs text-gray-500">At least 8 characters</p>
 	</div>
 	<button type="submit" class="btn-primary btn-lg w-full"> Create account </button>
 </form>

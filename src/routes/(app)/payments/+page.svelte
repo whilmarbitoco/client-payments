@@ -164,7 +164,8 @@
 							<td class="px-4 py-3 whitespace-nowrap text-gray-600">
 								{formatDate(row.payment.paymentDate)}
 							</td>
-							<td class="px-4 py-3">
+							<!-- The project names the row, so it is the row's header cell. -->
+							<th scope="row" class="px-4 py-3 text-left font-normal">
 								<a
 									href="/projects/{row.projectId}#payments"
 									class="font-medium text-gray-900 hover:text-blue-600"
@@ -172,7 +173,7 @@
 									{row.projectName}
 								</a>
 								<p class="text-xs text-gray-500">{row.clientName}</p>
-							</td>
+							</th>
 							<td class="hidden px-4 py-3 md:table-cell">
 								<p class="text-gray-900">{paymentTypeLabel(row.payment.type)}</p>
 								<p class="text-xs text-gray-500">{paymentMethodLabel(row.payment.method)}</p>
@@ -204,13 +205,16 @@
 </div>
 
 {#if data.pageCount > 1}
-	<nav class="mt-4 flex items-center justify-between" aria-label="Pagination">
+	<nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pagination">
 		<p class="text-sm text-gray-600">Page {data.page} of {data.pageCount}</p>
 		<div class="flex gap-2">
+			<!-- `pointer-events-none` only stops the mouse; without `tabindex` a keyboard
+			     user could still tab to a spent link and page past the last result. -->
 			<a
 				href={buildUrl({ page: String(data.page - 1) })}
 				aria-disabled={data.page <= 1}
-				class={`rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium ${
+				tabindex={data.page <= 1 ? -1 : undefined}
+				class={`rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium ${
 					data.page <= 1 ? 'pointer-events-none text-gray-400' : 'text-gray-700 hover:bg-gray-50'
 				}`}
 			>
@@ -219,7 +223,8 @@
 			<a
 				href={buildUrl({ page: String(data.page + 1) })}
 				aria-disabled={data.page >= data.pageCount}
-				class={`rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium ${
+				tabindex={data.page >= data.pageCount ? -1 : undefined}
+				class={`rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium ${
 					data.page >= data.pageCount
 						? 'pointer-events-none text-gray-400'
 						: 'text-gray-700 hover:bg-gray-50'

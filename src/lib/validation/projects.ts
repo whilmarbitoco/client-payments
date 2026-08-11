@@ -6,6 +6,7 @@ import {
 	PROJECT_STATUSES
 } from '$lib/types';
 import {
+	MAX_MONEY_CENTS,
 	moneyCents,
 	optionalDate,
 	optionalText,
@@ -14,6 +15,7 @@ import {
 	requiredText,
 	uuid
 } from './common';
+import { formatMoney } from '$lib/utils/money';
 
 export const projectFormSchema = z
 	.object({
@@ -37,12 +39,19 @@ export const projectFormSchema = z
 
 export type ProjectFormValues = z.output<typeof projectFormSchema>;
 
-export const itemSchema = z.object({
-	name: requiredText(200, 'Item name'),
-	description: optionalText(500, 'Item description'),
-	quantity: positiveInt('Quantity'),
-	unitPrice: moneyCents('Unit price', { required: false })
-});
+export const itemSchema = z
+	.object({
+		name: requiredText(200, 'Item name'),
+		description: optionalText(500, 'Item description'),
+		quantity: positiveInt('Quantity'),
+		unitPrice: moneyCents('Unit price', { required: false })
+	})
+	// `total_cents` is a Postgres integer, so the product has to fit too — each
+	// side being in range is not enough.
+	.refine((v) => v.quantity * v.unitPrice <= MAX_MONEY_CENTS, {
+		message: `Quantity x unit price must be at most ${formatMoney(MAX_MONEY_CENTS)}.`,
+		path: ['unitPrice']
+	});
 
 export type ItemValues = z.output<typeof itemSchema>;
 
@@ -132,12 +141,20 @@ export const ITEM_FIELDS = {
 	unitPrice: 'itemUnitPrice'
 } as const;
 
+/**
+ * Fields the project form always submits for every row (selects and the
+ * pre-filled quantity). They never make an otherwise-empty row significant.
+ */
+export const ITEM_IGNORED_FIELDS = ['quantity'] as const;
+
 export const ADJUSTMENT_FIELDS = {
 	label: 'adjustmentLabel',
 	type: 'adjustmentType',
 	calcType: 'adjustmentCalcType',
 	value: 'adjustmentValue'
 } as const;
+
+export const ADJUSTMENT_IGNORED_FIELDS = ['type', 'calcType'] as const;
 
 export const MILESTONE_FIELDS = {
 	name: 'milestoneName',
@@ -146,6 +163,8 @@ export const MILESTONE_FIELDS = {
 	dueDate: 'milestoneDueDate',
 	status: 'milestoneStatus'
 } as const;
+
+export const MILESTONE_IGNORED_FIELDS = ['status'] as const;
 
 export const SCHEDULE_FIELDS = {
 	name: 'scheduleName',

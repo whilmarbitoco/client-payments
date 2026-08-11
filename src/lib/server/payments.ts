@@ -185,6 +185,22 @@ export interface PaymentListResult {
 	totals: { receivedCents: number; refundedCents: number; netCents: number };
 }
 
+/** Postgres `integer` bounds; `amount_cents` cannot be compared beyond these. */
+const INT4_MIN = -2_147_483_648;
+const INT4_MAX = 2_147_483_647;
+
+/**
+ * Parses an amount filter into centavos, clamped to what the column can hold.
+ * An out-of-range figure narrows or widens the search instead of failing the
+ * whole query with a numeric overflow.
+ */
+function filterCents(raw: string | undefined): number | null {
+	if (!raw) return null;
+	const cents = parseMoneyToCents(raw);
+	if (cents === null) return null;
+	return Math.min(INT4_MAX, Math.max(INT4_MIN, cents));
+}
+
 /** Searches every payment the user owns, across all projects. */
 export async function listPayments(
 	userId: string,
@@ -193,8 +209,8 @@ export async function listPayments(
 	const page = Math.max(1, filters.page ?? 1);
 	const pageSize = Math.min(100, Math.max(5, filters.pageSize ?? 25));
 
-	const minCents = filters.minAmount ? parseMoneyToCents(filters.minAmount) : null;
-	const maxCents = filters.maxAmount ? parseMoneyToCents(filters.maxAmount) : null;
+	const minCents = filterCents(filters.minAmount);
+	const maxCents = filterCents(filters.maxAmount);
 
 	const where = and(
 		eq(clients.userId, userId),

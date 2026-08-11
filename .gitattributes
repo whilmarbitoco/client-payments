@@ -1,0 +1,38 @@
+# Normalise line endings: everything Git decides is text is stored with LF and
+# checked out with LF, so a clone on Windows does not rewrite ~130 files and
+# produce a whole-repo diff.
+* text=auto eol=lf
+
+# Explicit text types, so Git never has to guess.
+*.ts    text eol=lf
+*.js    text eol=lf
+*.svelte text eol=lf
+*.json  text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.md    text eol=lf
+*.sql   text eol=lf
+*.svg   text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+
+# Shell scripts must keep LF to stay executable on Unix.
+*.sh    text eol=lf
+
+# Binary assets: never converted, never diffed as text.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary
+*.avif  binary
+*.ico   binary
+*.pdf   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.otf   binary
+*.zip   binary
+
+# Lockfiles are generated; keep them out of diffs and merge noise.
+package-lock.json -diff linguist-generated

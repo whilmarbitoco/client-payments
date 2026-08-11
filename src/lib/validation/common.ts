@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { parseMoneyToCents, parsePercentToBps } from '$lib/utils/money';
+import { formatMoney, parseMoneyToCents, parsePercentToBps } from '$lib/utils/money';
+
+/**
+ * Every money column in the schema is a Postgres `integer`, so no amount may
+ * exceed int4. Validation stops at a round ₱20,000,000.00 rather than letting an
+ * oversized figure reach the database and blow up mid-insert.
+ */
+export const MAX_MONEY_CENTS = 2_000_000_000;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -19,15 +26,28 @@ export function requiredText(max: number, label: string) {
 		.max(max, `${label} is too long.`);
 }
 
-/** Optional free text; empty strings collapse to null. */
+/**
+ * Optional free text; empty strings collapse to null. Absent and null inputs are
+ * accepted too, so a partially populated form cannot fail with "Invalid input".
+ */
 export function optionalText(max: number, label: string) {
 	return z
 		.string()
 		.trim()
 		.max(max, `${label} is too long.`)
-		.optional()
-		.or(z.literal(''))
+		.nullish()
 		.transform((v) => v || null);
+}
+
+/** Optional email; empty collapses to null, anything else must be an address. */
+export function optionalEmail(max: number, label: string) {
+	return z
+		.string()
+		.trim()
+		.max(max, `${label} is too long.`)
+		.nullish()
+		.transform((v) => v || null)
+		.refine((v) => v === null || z.email().safeParse(v).success, 'Enter a valid email address.');
 }
 
 /** Optional `YYYY-MM-DD` date; empty strings collapse to null. */
@@ -35,7 +55,7 @@ export function optionalDate(label: string) {
 	return z
 		.string()
 		.trim()
-		.optional()
+		.nullish()
 		.transform((v) => v || null)
 		.refine((v) => v === null || isValidDate(v), `${label} must be a valid date.`);
 }
@@ -60,7 +80,7 @@ interface MoneyOptions {
  * trips through floats, and the browser never supplies a computed total.
  */
 export function moneyCents(label: string, options: MoneyOptions = {}) {
-	const { min = 0, max = 100_000_000_000, required = true, minMessage } = options;
+	const { min = 0, max = MAX_MONEY_CENTS, required = true, minMessage } = options;
 	return z
 		.string()
 		.trim()
@@ -84,7 +104,7 @@ export function moneyCents(label: string, options: MoneyOptions = {}) {
 				return z.NEVER;
 			}
 			if (cents > max) {
-				ctx.addIssue({ code: 'custom', message: `${label} is too large.` });
+				ctx.addIssue({ code: 'custom', message: `${label} must be at most ${formatMoney(max)}.` });
 				return z.NEVER;
 			}
 			return cents;

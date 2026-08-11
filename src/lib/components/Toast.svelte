@@ -18,18 +18,19 @@
 				: item.type === 'error'
 					? 'border-red-200 bg-red-50 text-red-800'
 					: 'border-blue-200 bg-blue-50 text-blue-800'}
+		<!-- Failures interrupt (`alert`); everything else waits its turn (`status`). -->
 		<div
-			role="status"
+			role={item.type === 'error' ? 'alert' : 'status'}
 			class={`pointer-events-auto flex w-full max-w-sm items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm shadow-sm ${variant}`}
 		>
 			<span>{item.message}</span>
 			<button
 				type="button"
 				aria-label="Dismiss notification"
-				class="shrink-0 text-xs opacity-60 hover:opacity-100"
+				class="-my-2 -mr-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-xs opacity-60 hover:opacity-100"
 				onclick={() => dismiss(item.id)}
 			>
-				✕
+				<span aria-hidden="true">✕</span>
 			</button>
 		</div>
 	{/each}

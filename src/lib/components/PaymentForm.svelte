@@ -113,12 +113,15 @@
 				name="type"
 				value={initial?.type ?? 'DOWN_PAYMENT'}
 				class={inputClass}
+				aria-describedby={`${uid}-type-hint`}
 			>
 				{#each PAYMENT_TYPES as type}
 					<option value={type}>{paymentTypeLabel(type)}</option>
 				{/each}
 			</select>
-			<p class="mt-1 text-xs text-gray-500">Refunds are subtracted from the amount paid.</p>
+			<p id={`${uid}-type-hint`} class="mt-1 text-xs text-gray-500">
+				Refunds are subtracted from the amount paid.
+			</p>
 		</div>
 	</div>
 
@@ -174,8 +177,11 @@
 			rows="2"
 			maxlength="2000"
 			class={inputClass}
+			aria-describedby={`${uid}-notes-hint`}
 			value={initial?.notes ?? ''}></textarea>
-		<p class="mt-1 text-xs text-gray-500">Private. Never shown to the client.</p>
+		<p id={`${uid}-notes-hint`} class="mt-1 text-xs text-gray-500">
+			Private. Never shown to the client.
+		</p>
 	</div>
 
 	{#if withProofUpload}
@@ -188,9 +194,10 @@
 				name="proof"
 				type="file"
 				accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+				aria-describedby={`${uid}-proof-hint`}
 				class="mt-1 block w-full text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
 			/>
-			<p class="mt-1 text-xs text-gray-500">
+			<p id={`${uid}-proof-hint`} class="mt-1 text-xs text-gray-500">
 				Optional. JPEG, PNG, WebP, GIF, or PDF up to {Math.round(MAX_FILE_BYTES / (1024 * 1024))} MB.
 			</p>
 		</div>

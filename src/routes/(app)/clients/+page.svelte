@@ -100,42 +100,53 @@
 			</a>
 		</div>
 	{:else}
-		<table class="min-w-full divide-y divide-gray-200">
-			<thead>
-				<tr class="text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
-					<th scope="col" class="eyebrow px-4 py-3 text-left">Client</th>
-					<th scope="col" class="eyebrow hidden px-4 py-3 text-left sm:table-cell">Projects</th>
-					<th scope="col" class="eyebrow hidden px-4 py-3 text-left md:table-cell">Total value</th>
-					<th scope="col" class="eyebrow hidden px-4 py-3 text-left lg:table-cell">Outstanding</th>
-					<th scope="col" class="eyebrow px-4 py-3 text-left">Status</th>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-gray-200">
-				{#each data.clients as { client, summary }}
-					{@const meta = clientStatusMeta(client.status)}
-					<tr class="hover:bg-gray-50">
-						<td class="px-4 py-3">
-							<a href="/clients/{client.id}" class="font-medium text-gray-900 hover:text-blue-600">
-								{client.name}
-							</a>
-							{#if client.company}
-								<p class="text-sm text-gray-500">{client.company}</p>
-							{/if}
-						</td>
-						<td class="hidden px-4 py-3 text-sm text-gray-600 sm:table-cell">
-							{summary.totalProjects}
-						</td>
-						<td class="hidden px-4 py-3 text-sm text-gray-900 md:table-cell">
-							{formatMoney(summary.totalValueCents)}
-						</td>
-						<td class="hidden px-4 py-3 text-sm text-gray-900 lg:table-cell">
-							{formatMoney(summary.outstandingCents)}
-						</td>
-						<td class="px-4 py-3"><Badge label={meta.label} variant={meta.variant} /></td>
+		<!-- The table scrolls inside its own box rather than widening the page. -->
+		<div class="overflow-x-auto">
+			<table class="min-w-full divide-y divide-gray-200">
+				<thead>
+					<tr class="text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
+						<th scope="col" class="eyebrow px-4 py-3 text-left">Client</th>
+						<th scope="col" class="eyebrow hidden px-4 py-3 text-left sm:table-cell">Projects</th>
+						<th scope="col" class="eyebrow hidden px-4 py-3 text-left md:table-cell">
+							Total value
+						</th>
+						<th scope="col" class="eyebrow hidden px-4 py-3 text-left lg:table-cell">
+							Outstanding
+						</th>
+						<th scope="col" class="eyebrow px-4 py-3 text-left">Status</th>
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody class="divide-y divide-gray-200">
+					{#each data.clients as { client, summary }}
+						{@const meta = clientStatusMeta(client.status)}
+						<tr class="hover:bg-gray-50">
+							<!-- The client names the row, so it is the row's header cell. -->
+							<th scope="row" class="px-4 py-3 text-left font-normal">
+								<a
+									href="/clients/{client.id}"
+									class="font-medium text-gray-900 hover:text-blue-600"
+								>
+									{client.name}
+								</a>
+								{#if client.company}
+									<p class="text-sm text-gray-500">{client.company}</p>
+								{/if}
+							</th>
+							<td class="hidden px-4 py-3 text-sm text-gray-600 sm:table-cell">
+								{summary.totalProjects}
+							</td>
+							<td class="hidden px-4 py-3 text-sm text-gray-900 md:table-cell">
+								{formatMoney(summary.totalValueCents)}
+							</td>
+							<td class="hidden px-4 py-3 text-sm text-gray-900 lg:table-cell">
+								{formatMoney(summary.outstandingCents)}
+							</td>
+							<td class="px-4 py-3"><Badge label={meta.label} variant={meta.variant} /></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	{/if}
 </div>
 

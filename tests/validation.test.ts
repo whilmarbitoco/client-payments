@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ADJUSTMENT_FIELDS,
+	ADJUSTMENT_IGNORED_FIELDS,
+	ITEM_FIELDS,
+	ITEM_IGNORED_FIELDS,
+	MILESTONE_FIELDS,
+	MILESTONE_IGNORED_FIELDS,
 	adjustmentSchema,
 	itemSchema,
 	milestoneSchema,
 	projectFormSchema,
 	scheduleSchema
 } from '../src/lib/validation/projects';
+import { clientFormSchema } from '../src/lib/validation/clients';
+import { MAX_MONEY_CENTS } from '../src/lib/validation/common';
 import { paymentFormSchema } from '../src/lib/validation/payments';
 import { formRows } from '../src/lib/validation/forms';
 
@@ -74,6 +82,38 @@ describe('itemSchema', () => {
 			unitPrice: '1000'
 		});
 		expect(result.success).toBe(false);
+	});
+
+	it('rejects an amount larger than the money column can hold', () => {
+		const result = itemSchema.safeParse({
+			name: 'Oversized',
+			description: '',
+			quantity: '1',
+			unitPrice: '30000000'
+		});
+		expect(result.success).toBe(false);
+	});
+
+	it('rejects a quantity x unit price product that overflows the column', () => {
+		const result = itemSchema.safeParse({
+			name: 'Oversized product',
+			description: '',
+			quantity: '1000',
+			unitPrice: '30000'
+		});
+		expect(result.success).toBe(false);
+		if (result.success) return;
+		expect(result.error.issues[0].message).toMatch(/at most/i);
+	});
+
+	it('accepts an amount right at the column ceiling', () => {
+		const result = itemSchema.safeParse({
+			name: 'At the ceiling',
+			description: '',
+			quantity: '1',
+			unitPrice: String(MAX_MONEY_CENTS / 100)
+		});
+		expect(result.success).toBe(true);
 	});
 
 	it('defaults a blank unit price to zero', () => {
@@ -230,5 +270,83 @@ describe('formRows', () => {
 			{ a: 'one', b: 'only' },
 			{ a: 'two', b: '' }
 		]);
+	});
+});
+
+describe('clientFormSchema', () => {
+	it('accepts a client with only a name', () => {
+		const result = clientFormSchema.safeParse({ name: 'Maria Santos' });
+		expect(result.success).toBe(true);
+		if (!result.success) return;
+		expect(result.data.company).toBeNull();
+		expect(result.data.email).toBeNull();
+	});
+
+	it('tolerates null values for optional fields', () => {
+		const result = clientFormSchema.safeParse({
+			name: 'Maria Santos',
+			company: null,
+			email: null,
+			phone: null,
+			address: null,
+			notes: null
+		});
+		expect(result.success).toBe(true);
+		if (!result.success) return;
+		expect(result.data.phone).toBeNull();
+	});
+
+	it('rejects a malformed email with a message that names the problem', () => {
+		const result = clientFormSchema.safeParse({ name: 'Maria', email: 'not-an-email' });
+		expect(result.success).toBe(false);
+		if (result.success) return;
+		expect(result.error.issues[0].message).toMatch(/valid email address/i);
+	});
+
+	it('accepts a blank email', () => {
+		const result = clientFormSchema.safeParse({ name: 'Maria', email: '' });
+		expect(result.success).toBe(true);
+		if (!result.success) return;
+		expect(result.data.email).toBeNull();
+	});
+});
+
+describe('formRows with always-populated controls', () => {
+	it('drops the untouched line-item row the project form ships with', () => {
+		const data = new FormData();
+		data.append('itemName', '');
+		data.append('itemDescription', '');
+		data.append('itemQuantity', '1');
+		data.append('itemUnitPrice', '');
+
+		expect(formRows(data, ITEM_FIELDS, { ignore: ITEM_IGNORED_FIELDS })).toEqual([]);
+	});
+
+	it('still keeps a row the user partly filled in', () => {
+		const data = new FormData();
+		data.append('itemName', '');
+		data.append('itemDescription', '');
+		data.append('itemQuantity', '1');
+		data.append('itemUnitPrice', '5000');
+
+		const rows = formRows(data, ITEM_FIELDS, { ignore: ITEM_IGNORED_FIELDS });
+		expect(rows).toHaveLength(1);
+		expect(itemSchema.safeParse(rows[0]).success).toBe(false);
+	});
+
+	it('drops blank adjustment and milestone rows whose selects still submit', () => {
+		const data = new FormData();
+		data.append('adjustmentLabel', '');
+		data.append('adjustmentType', 'DISCOUNT');
+		data.append('adjustmentCalcType', 'PERCENTAGE');
+		data.append('adjustmentValue', '');
+		data.append('milestoneName', '');
+		data.append('milestoneDescription', '');
+		data.append('milestoneStartDate', '');
+		data.append('milestoneDueDate', '');
+		data.append('milestoneStatus', 'PENDING');
+
+		expect(formRows(data, ADJUSTMENT_FIELDS, { ignore: ADJUSTMENT_IGNORED_FIELDS })).toEqual([]);
+		expect(formRows(data, MILESTONE_FIELDS, { ignore: MILESTONE_IGNORED_FIELDS })).toEqual([]);
 	});
 });

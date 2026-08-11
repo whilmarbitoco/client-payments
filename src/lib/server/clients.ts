@@ -3,6 +3,7 @@ import { activityEvents, clients } from '$lib/server/db/schema';
 import { db } from '$lib/server/db';
 import { getToday } from '$lib/server/time';
 import { enrichProject, type EnrichedProject } from '$lib/server/projects';
+import { isUuid } from '$lib/server/ownership';
 import type {
 	adjustments,
 	milestones,
@@ -77,6 +78,9 @@ export async function getClientWithProjects(
 	userId: string,
 	clientId: string
 ): Promise<ClientWithSummary | null> {
+	// A forged id must read as "not found", never as a Postgres uuid cast error.
+	if (!isUuid(clientId)) return null;
+
 	const row = await db.query.clients.findFirst({
 		where: (c) => and(eq(c.id, clientId), eq(c.userId, userId)),
 		with: {
@@ -92,6 +96,8 @@ export async function getClientWithProjects(
 }
 
 export async function getRecentActivity(userId: string, clientId: string, limit = 12) {
+	if (!isUuid(clientId)) return null;
+
 	const client = await db.query.clients.findFirst({
 		where: (c) => and(eq(c.id, clientId), eq(c.userId, userId)),
 		columns: { id: true }
@@ -115,6 +121,15 @@ export async function getRecentActivity(userId: string, clientId: string, limit 
 	return events.map((e) => ({ ...e, projectName: names.get(e.projectId) ?? 'Unknown' }));
 }
 
+/** A single client row, only when it belongs to the user. */
+export async function getOwnedClient(userId: string, clientId: string) {
+	if (!isUuid(clientId)) return null;
+	const row = await db.query.clients.findFirst({
+		where: (c) => and(eq(c.id, clientId), eq(c.userId, userId))
+	});
+	return row ?? null;
+}
+
 /** Lightweight client list for pickers and filters. */
 export async function listClientOptions(userId: string) {
 	return db
@@ -133,6 +148,8 @@ export async function createClient(userId: string, values: ClientFormValues) {
 }
 
 export async function updateClient(userId: string, clientId: string, values: ClientFormValues) {
+	if (!isUuid(clientId)) return null;
+
 	const [row] = await db
 		.update(clients)
 		.set({ ...values, updatedAt: new Date() })
@@ -142,6 +159,8 @@ export async function updateClient(userId: string, clientId: string, values: Cli
 }
 
 export async function setClientStatus(userId: string, clientId: string, status: ClientStatus) {
+	if (!isUuid(clientId)) return null;
+
 	const [row] = await db
 		.update(clients)
 		.set({ status, updatedAt: new Date() })
@@ -151,6 +170,8 @@ export async function setClientStatus(userId: string, clientId: string, status: 
 }
 
 export async function deleteClient(userId: string, clientId: string): Promise<boolean> {
+	if (!isUuid(clientId)) return false;
+
 	const client = await db.query.clients.findFirst({
 		where: (c) => and(eq(c.id, clientId), eq(c.userId, userId)),
 		with: { projects: { columns: { id: true } } }

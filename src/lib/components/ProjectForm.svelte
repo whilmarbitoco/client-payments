@@ -139,6 +139,7 @@
 					required
 					value={initial?.clientId ?? ''}
 					class={inputClass}
+					aria-invalid={errors.clientId ? 'true' : undefined}
 					aria-describedby={errors.clientId ? 'clientId-error' : undefined}
 				>
 					<option value="" disabled>Select a client…</option>
@@ -165,6 +166,7 @@
 					maxlength="200"
 					value={initial?.name ?? ''}
 					class={inputClass}
+					aria-invalid={errors.name ? 'true' : undefined}
 					aria-describedby={errors.name ? 'name-error' : undefined}
 				/>
 				{#if errors.name}
@@ -181,8 +183,11 @@
 				rows="2"
 				maxlength="2000"
 				class={inputClass}
+				aria-describedby="description-hint"
 				value={initial?.description ?? ''}></textarea>
-			<p class="mt-1 text-xs text-gray-500">Shown to the client on the public project page.</p>
+			<p id="description-hint" class="mt-1 text-xs text-gray-500">
+				Shown to the client on the public project page.
+			</p>
 		</div>
 
 		<div class="mt-5 grid gap-5 sm:grid-cols-3">
@@ -206,6 +211,7 @@
 					type="date"
 					value={initial?.agreedDeliveryDate ?? ''}
 					class={inputClass}
+					aria-invalid={errors.agreedDeliveryDate ? 'true' : undefined}
 					aria-describedby={errors.agreedDeliveryDate ? 'delivery-error' : undefined}
 				/>
 				{#if errors.agreedDeliveryDate}
@@ -233,6 +239,7 @@
 					type="date"
 					value={initial?.actualCompletionDate ?? ''}
 					class={inputClass}
+					aria-invalid={errors.actualCompletionDate ? 'true' : undefined}
 					aria-describedby={errors.actualCompletionDate ? 'completion-error' : undefined}
 				/>
 				{#if errors.actualCompletionDate}
@@ -257,8 +264,11 @@
 				rows="3"
 				maxlength="5000"
 				class={inputClass}
+				aria-describedby="notes-hint"
 				value={initial?.notes ?? ''}></textarea>
-			<p class="mt-1 text-xs text-gray-500">Private. Never shown on the public project page.</p>
+			<p id="notes-hint" class="mt-1 text-xs text-gray-500">
+				Private. Never shown on the public project page.
+			</p>
 		</div>
 	</div>
 
@@ -615,7 +625,10 @@
 	{/if}
 
 	{#if errors._}
-		<p class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+		<p
+			role="alert"
+			class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+		>
 			{errors._}
 		</p>
 	{/if}

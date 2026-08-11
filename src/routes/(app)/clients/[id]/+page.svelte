@@ -88,23 +88,29 @@
 <div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
 	<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Total value</p>
-		<p class="mt-1 text-xl font-bold text-gray-900">{formatMoney(summary.totalValueCents)}</p>
+		<p class="mt-1 text-xl font-bold break-words text-gray-900">
+			{formatMoney(summary.totalValueCents)}
+		</p>
 	</div>
 	<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Total paid</p>
-		<p class="mt-1 text-xl font-bold text-green-600">{formatMoney(summary.totalPaidCents)}</p>
+		<p class="mt-1 text-xl font-bold break-words text-green-600">
+			{formatMoney(summary.totalPaidCents)}
+		</p>
 	</div>
 	<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Outstanding</p>
-		<p class="mt-1 text-xl font-bold text-amber-600">{formatMoney(summary.outstandingCents)}</p>
+		<p class="mt-1 text-xl font-bold break-words text-amber-600">
+			{formatMoney(summary.outstandingCents)}
+		</p>
 	</div>
 	<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Active projects</p>
-		<p class="mt-1 text-xl font-bold text-gray-900">{summary.activeProjects}</p>
+		<p class="mt-1 text-xl font-bold break-words text-gray-900">{summary.activeProjects}</p>
 	</div>
 	<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
 		<p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Completed</p>
-		<p class="mt-1 text-xl font-bold text-gray-900">{summary.completedProjects}</p>
+		<p class="mt-1 text-xl font-bold break-words text-gray-900">{summary.completedProjects}</p>
 	</div>
 </div>
 
@@ -179,7 +185,7 @@
 			<dl class="space-y-3 px-4 py-4 text-sm">
 				<div class="flex justify-between gap-3">
 					<dt class="text-gray-500">Email</dt>
-					<dd class="text-right text-gray-900">
+					<dd class="min-w-0 text-right break-words text-gray-900">
 						{#if client.email}<a href="mailto:{client.email}" class="hover:text-blue-600"
 								>{client.email}</a
 							>{:else}—{/if}

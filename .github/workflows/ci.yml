@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    name: Lint, check, test, build
+    runs-on: ubuntu-latest
+
+    # The authorization suite talks to a real database, and the app reads its
+    # configuration from the environment, so CI mirrors the local compose stack.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: root
+          POSTGRES_PASSWORD: mysecretpassword
+          POSTGRES_DB: local
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U root -d local"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+
+    env:
+      DATABASE_URL: postgres://root:mysecretpassword@localhost:5432/local
+      BETTER_AUTH_SECRET: ci-secret-not-used-outside-continuous-integration
+      ORIGIN: http://localhost:5173
+      APP_TIMEZONE: Asia/Manila
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run check
+
+      - name: Apply database migrations
+        run: npm run db:migrate
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build
+        run: npm run build

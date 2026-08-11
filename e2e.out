@@ -1,0 +1,250 @@
+PASS  unauthenticated GET /dashboard redirects to /login
+PASS  sign in with demo credentials
+PASS  authenticated GET /dashboard is 200
+PASS  sign in with a bad password is rejected
+PASS  client create returns a redirect
+PASS  client row landed in the database
+PASS  client row belongs to the signed-in user
+PASS  client company persisted
+PASS  client update returns a redirect
+PASS  client name changed in the database
+PASS  client company changed in the database
+PASS  client address changed in the database
+PASS  client create rejects a blank name
+PASS  client create works with only a name
+PASS  minimal client row exists
+PASS  absent optional fields collapse to null
+PASS  absent email collapses to null
+PASS  client create rejects a malformed email
+PASS  the email rejection names the problem
+PASS  rejected client was not inserted
+PASS  a malformed client id does not 500
+PASS  a malformed client id on /edit does not 500
+PASS  archiving a malformed client id fails cleanly
+PASS  client archive returns a redirect
+PASS  client status is ARCHIVED
+PASS  client restore returns a redirect
+PASS  client status is ACTIVE again
+PASS  project create returns a redirect
+PASS  project row has the submitted name
+PASS  project row has the submitted status
+PASS  project row keeps internal notes
+PASS  project start date persisted
+PASS  project delivery date persisted
+PASS  both pricing items were inserted
+PASS  item 1 unit price in centavos
+PASS  item 1 total in centavos
+PASS  item 2 quantity
+PASS  item 2 unit price in centavos
+PASS  item 2 total in centavos
+PASS  both adjustments were inserted
+PASS  rush fee stored as basis points
+PASS  rush fee has no fixed amount
+PASS  discount stored as basis points
+PASS  discount type persisted
+PASS  both milestones were inserted
+PASS  milestone 1 sort order
+PASS  milestone 2 sort order
+PASS  milestone 1 status persisted
+PASS  completed milestone stamped completed_at
+PASS  milestone description persisted
+PASS  milestone start date persisted
+PASS  milestone due date persisted
+PASS  both schedule entries were inserted
+PASS  schedule 1 expected amount in centavos
+PASS  schedule 2 due date persisted
+PASS  schedule description persisted
+PASS  subtotal is 4,500,000 centavos
+PASS  computed total is 4,140,000 centavos
+PASS  project workspace loads
+PASS  workspace HTML shows the ₱41,400.00 total
+PASS  project create rejects a blank name
+PASS  project create rejects a delivery date before the start date
+PASS  a pristine project form submits
+PASS  pristine project row exists
+PASS  the untouched line-item row was dropped
+PASS  blank child rows are ignored, not rejected
+PASS  only the filled line item was stored
+PASS  the blank adjustment row was dropped
+PASS  the blank milestone row was dropped
+PASS  a priced item with no name is still rejected
+PASS  recordPayment (private) succeeds
+PASS  private payment row exists
+PASS  payment amount parsed to centavos
+PASS  payment method persisted
+PASS  payment is not public by default
+PASS  exactly one payment was inserted
+PASS  payment activity event recorded
+PASS  recordPayment with a proof upload succeeds
+PASS  public payment row exists
+PASS  public payment is flagged visible
+PASS  public payment shows proof
+PASS  proof file row links to the payment
+PASS  proof file category
+PASS  proof file mime type
+PASS  proof file size matches the uploaded bytes
+PASS  share enable succeeds
+PASS  public sharing is enabled in the database
+PASS  a public token was minted
+PASS  public page returns 200
+PASS  public page shows the ₱41,400.00 total
+PASS  public page hides internal notes
+PASS  public page hides the private payment reference
+PASS  public page shows the public payment reference
+PASS  public page never exposes the project UUID
+PASS  public page never exposes the client UUID
+PASS  public payment proof returns 200
+PASS  public proof content type
+PASS  public proof bytes match the upload
+PASS  proof of a private payment is 404 over the public route
+PASS  updatePayment succeeds
+PASS  updatePayment changed the amount
+PASS  updatePayment cleared show_proof
+PASS  proof 404s once show_proof is cleared
+PASS  share regenerate succeeds
+PASS  regenerate minted a different token
+PASS  the rotated token 404s
+PASS  the new token still serves the page
+PASS  share disable succeeds
+PASS  public sharing is disabled in the database
+PASS  a disabled link 404s
+PASS  share rejects an unknown mode
+PASS  addItem succeeds
+PASS  added item row exists
+PASS  added item total is quantity x unit price
+PASS  added item sort order continues the sequence
+PASS  updateItem succeeds
+PASS  updateItem changed the name
+PASS  updateItem recomputed the total
+PASS  updateItem rejects a zero quantity
+PASS  rejected updateItem left the row untouched
+PASS  deleteItem succeeds
+PASS  deleted item row is gone
+PASS  addAdjustment (fixed) succeeds
+PASS  added adjustment row exists
+PASS  fixed adjustment stored in centavos
+PASS  fixed adjustment has no basis points
+PASS  updateAdjustment succeeds
+PASS  updateAdjustment switched to percentage
+PASS  updateAdjustment stored basis points
+PASS  updateAdjustment cleared the fixed amount
+PASS  addAdjustment rejects more than 100%
+PASS  rejected adjustment inserted nothing
+PASS  deleteAdjustment succeeds
+PASS  deleted adjustment row is gone
+PASS  addSchedule succeeds
+PASS  added schedule row exists
+PASS  schedule amount in centavos
+PASS  schedule sort order continues the sequence
+PASS  updateSchedule succeeds
+PASS  updateSchedule changed the amount
+PASS  updateSchedule changed the due date
+PASS  updateSchedule rejects an impossible date
+PASS  rejected updateSchedule left the due date alone
+PASS  cancelSchedule succeeds
+PASS  schedule row is stamped cancelled
+PASS  restoreSchedule succeeds
+PASS  schedule row is no longer cancelled
+PASS  addMilestone succeeds
+PASS  added milestone row exists
+PASS  added milestone sort order continues the sequence
+PASS  added milestone due date persisted
+PASS  updateMilestone succeeds
+PASS  updateMilestone changed the name
+PASS  updateMilestone changed the status
+PASS  updateMilestone rejects a due date before the start date
+PASS  setMilestoneStatus succeeds
+PASS  milestone status is COMPLETED
+PASS  milestone completed_at is stamped
+PASS  setMilestoneStatus can reopen
+PASS  reopened milestone cleared completed_at
+PASS  setMilestoneStatus rejects an unknown status
+PASS  moveMilestone up succeeds
+PASS  moveMilestone up decreased sort_order
+PASS  moveMilestone down succeeds
+PASS  moveMilestone down restored sort_order
+PASS  moveMilestone refuses to move past the top
+PASS  deleteMilestone succeeds
+PASS  deleted milestone row is gone
+PASS  recordPayment rejects an amount of 0
+PASS  recordPayment rejects an impossible date
+PASS  recordPayment rejects an unknown method
+PASS  no rejected payment reached the database
+PASS  voidPayment succeeds
+PASS  voided payment keeps its row
+PASS  voided payment status
+PASS  voided payment is stamped
+PASS  voided payment is no longer public
+PASS  voidPayment on a foreign id 404s
+PASS  uploadFile succeeds
+PASS  file row exists
+PASS  file category persisted
+PASS  file visibility persisted
+PASS  file size matches the uploaded bytes
+PASS  GET /files/{id} returns 200
+PASS  GET /files/{id} content type
+PASS  GET /files/{id} returns the exact bytes
+PASS  uploadFile rejects a disallowed mime type
+PASS  uploadFile rejects an unknown category
+PASS  deleteFile succeeds
+PASS  deleted file row is gone
+PASS  deleted file no longer downloads
+PASS  addItem rejects an amount larger than the column
+PASS  addItem rejects a quantity x price product that overflows
+PASS  addAdjustment rejects an oversized amount
+PASS  addSchedule rejects an oversized amount
+PASS  recordPayment rejects an oversized amount
+PASS  no oversized row reached the database
+PASS  an out-of-range amount filter does not 500
+PASS  setStatus succeeds
+PASS  project status is ON_HOLD
+PASS  setStatus to COMPLETED succeeds
+PASS  completed project status
+PASS  completing stamps the completion date
+PASS  setStatus rejects an unknown status
+PASS  project edit returns a redirect
+PASS  project name changed
+PASS  project delivery date changed
+PASS  method=GCASH matches the GCASH payment (200)
+PASS  method=GCASH matches the GCASH payment
+PASS  method=CASH excludes the GCASH payment (200)
+PASS  method=CASH excludes the GCASH payment
+PASS  type=DOWN_PAYMENT matches (200)
+PASS  type=DOWN_PAYMENT matches
+PASS  type=REFUND excludes (200)
+PASS  type=REFUND excludes
+PASS  from/to covering today matches (200)
+PASS  from/to covering today matches
+PASS  a past date range excludes (200)
+PASS  a past date range excludes
+PASS  min/max bracketing the amount matches (200)
+PASS  min/max bracketing the amount matches
+PASS  a higher min/max bracket excludes (200)
+PASS  a higher min/max bracket excludes
+PASS  q matches the reference (200)
+PASS  q matches the reference
+PASS  q with no match excludes (200)
+PASS  q with no match excludes
+PASS  project filter matches (200)
+PASS  project filter matches
+PASS  empty filters are ignored (200)
+PASS  empty filters are ignored
+PASS  deleteProject refuses a project with active payments
+PASS  the project is still there
+PASS  disposable project created
+PASS  deleteProject succeeds without payments
+PASS  deleteProject redirects to /projects
+PASS  deleted project row is gone
+PASS  another user's project is 404 (skipped: no foreign project)
+PASS  a malformed id is rejected, not crashed on
+PASS  sign up rejects a short password
+PASS  sign up rejects a missing name
+PASS  no user row was created by a rejected sign up
+PASS  sign up creates an account
+PASS  the new user row exists
+PASS  sign out returns a redirect to /login
+PASS  sign out redirects to /login
+PASS  sign out removed the session row
+PASS  cleanup removed every row this run created
+
+248 passed, 0 failed

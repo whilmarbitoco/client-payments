@@ -24,6 +24,15 @@
 
 	let dialog = $state<HTMLDialogElement>();
 
+	/*
+	 * Ids are generated per instance: a page can hold a dozen modals at once and
+	 * a hardcoded id would repeat, leaving `aria-labelledby` pointing at whichever
+	 * one the browser found first.
+	 */
+	const uid = $props.id();
+	const titleId = `${uid}-title`;
+	const descriptionId = `${uid}-description`;
+
 	const widths = {
 		sm: 'max-w-md',
 		md: 'max-w-xl',
@@ -35,6 +44,20 @@
 		if (!dialog) return;
 		if (open && !dialog.open) dialog.showModal();
 		else if (!open && dialog.open) dialog.close();
+	});
+
+	/*
+	 * `showModal()` gives us focus trapping and an inert background, but it does
+	 * not stop the page behind the dialog from scrolling, so that is held here
+	 * and restored when the dialog closes.
+	 */
+	$effect(() => {
+		if (!open) return;
+		const previous = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		return () => {
+			document.body.style.overflow = previous;
+		};
 	});
 
 	/** Clicking the backdrop — the dialog element itself — dismisses. */
@@ -54,22 +77,25 @@
 	bind:this={dialog}
 	onclose={() => (open = false)}
 	onclick={onBackdropClick}
-	aria-labelledby="modal-title"
+	aria-labelledby={titleId}
+	aria-describedby={description ? descriptionId : undefined}
 	class={`m-auto w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-gray-900/30 backdrop:backdrop-blur-[1px] ${widths[size]}`}
 >
-	<div class="flex max-h-[85vh] flex-col">
+	<!-- `dvh` rather than `vh` so a phone's collapsing address bar cannot push the
+	     footer of the dialog below the visual viewport. -->
+	<div class="flex max-h-[85dvh] flex-col">
 		<header class="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
-			<div>
-				<h2 id="modal-title" class="text-base font-semibold text-gray-900">{title}</h2>
+			<div class="min-w-0">
+				<h2 id={titleId} class="text-base font-semibold text-gray-900">{title}</h2>
 				{#if description}
-					<p class="mt-0.5 text-xs text-gray-500">{description}</p>
+					<p id={descriptionId} class="mt-0.5 text-xs text-gray-500">{description}</p>
 				{/if}
 			</div>
 			<button
 				type="button"
 				onclick={() => (open = false)}
-				aria-label="Close"
-				class="-mt-1 -mr-1 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900"
+				aria-label="Close dialog"
+				class="-mt-2 -mr-2 rounded-md p-2.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900"
 			>
 				<svg
 					viewBox="0 0 20 20"

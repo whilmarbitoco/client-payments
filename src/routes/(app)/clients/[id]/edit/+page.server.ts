@@ -1,19 +1,15 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { and, eq } from 'drizzle-orm';
 import { clientFormSchema } from '$lib/validation/clients';
-import { updateClient } from '$lib/server/clients';
+import { formObject } from '$lib/validation/forms';
+import { getOwnedClient, updateClient } from '$lib/server/clients';
 import { requireUser } from '$lib/server/auth-helpers';
 import { setFlashMessage } from '$lib/server/flash';
-import { db } from '$lib/server/db';
-import { clients } from '$lib/server/db/schema';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const user = requireUser(event);
 	const clientId = event.params.id;
-	const client = await db.query.clients.findFirst({
-		where: (c) => and(eq(c.id, clientId), eq(c.userId, user.id))
-	});
+	const client = await getOwnedClient(user.id, clientId);
 	if (!client) throw redirect(303, '/clients');
 	return { client };
 };
@@ -22,15 +18,7 @@ export const actions: Actions = {
 	update: async (event) => {
 		const user = requireUser(event);
 		const clientId = event.params.id;
-		const formData = await event.request.formData();
-		const result = clientFormSchema.safeParse({
-			name: formData.get('name'),
-			company: formData.get('company'),
-			email: formData.get('email'),
-			phone: formData.get('phone'),
-			address: formData.get('address'),
-			notes: formData.get('notes')
-		});
+		const result = clientFormSchema.safeParse(formObject(await event.request.formData()));
 
 		if (!result.success) {
 			return fail(400, {
