@@ -100,22 +100,43 @@ The app builds to a plain Node server (`@sveltejs/adapter-node`) and ships as a
 container. It listens on **port 3000** — that is the value to put in Dokploy's
 port field.
 
-### Option A — Docker Compose (nothing to configure)
+### Option A — Docker Compose
 
 1. Create a **Compose** service in Dokploy pointing at this repository.
 2. Compose file: `docker-compose.dokploy.yml`.
-3. Attach your domain to the `app` service on port **3000**.
-4. Deploy.
+3. Paste this into the service's Environment tab, replacing the secret, the
+   password, and the domain:
 
-That file brings up the app, Postgres, and MinIO together with every value
-already filled in, so there are no environment variables to set. The public URL
-is derived from the headers Dokploy's proxy sends, so share links come out
-correct on whatever domain you attach.
+   ```sh
+   BETTER_AUTH_SECRET=replace-with-32-plus-random-characters
+   POSTGRES_PASSWORD=replace-with-a-strong-password
+   S3_ACCESS_KEY_ID=minioadmin
+   S3_SECRET_ACCESS_KEY=minioadmin
+   ORIGIN=https://payments.example.com
+   ```
 
-The credentials in that file are real and committed. Postgres and MinIO are only
-reachable on the compose file's private network and are never published to the
-host, so nothing is exposed — but if this repository ever becomes public, rotate
-`BETTER_AUTH_SECRET` and the two passwords.
+   `BETTER_AUTH_SECRET` signs session cookies, and `POSTGRES_PASSWORD` is what
+   `DATABASE_URL` is built from. The S3 values are MinIO's defaults and are fine
+   as-is: MinIO runs on the compose file's private network and publishes no host
+   port, so it is not reachable from outside the stack.
+
+4. Attach your domain to the `app` service on port **3000**.
+5. Deploy. Migrations run as the container starts.
+
+The compose file brings up the app, Postgres, and MinIO together. Everything
+other than those five has a default — `POSTGRES_USER`, `POSTGRES_DB`,
+`S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `APP_TIMEZONE` — and only needs setting
+to override it.
+
+The five required variables are declared with Compose's `:?` syntax, so a
+missing one fails the deploy with a named error rather than quietly starting the
+database with an empty password.
+
+Generate a secret with:
+
+```sh
+node -e "console.log(require('crypto').randomBytes(36).toString('base64url'))"
+```
 
 ### Option B — Application with a managed database
 
