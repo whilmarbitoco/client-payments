@@ -175,11 +175,15 @@ to 512 kB — smaller than the 10 MB uploads the app itself permits.
 rather than a Compose service, so Dokploy is feeding the compose file to the
 Dockerfile builder. Recreate it as a Compose service.
 
-**`password authentication failed for user ...`** — Postgres only applies
-`POSTGRES_PASSWORD` when it first initialises an empty data directory. If the
-stack has been deployed before, the volume still holds the original password and
-changing the variable does nothing. Delete the postgres volume and redeploy
-(this erases the database), or set the stored password to match:
+**`password authentication failed for user ...`** — Postgres writes the password
+into its data directory the first time it starts and ignores `POSTGRES_PASSWORD`
+from then on, so changing the variable on an existing stack has no effect. The
+volume name in `docker-compose.dokploy.yml` is versioned (`pgdata-v2`) for
+exactly this reason: bump the suffix and redeploy to start from an empty data
+directory with the current password. The old volume is left behind and can be
+removed once the new one is working.
+
+To keep the existing data instead, set the stored password to match:
 
 ```sql
 ALTER USER payments WITH PASSWORD 'the value of POSTGRES_PASSWORD';

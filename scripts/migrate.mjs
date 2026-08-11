@@ -8,10 +8,29 @@ import postgres from 'postgres';
  * Uses drizzle-orm's programmatic migrator rather than the drizzle-kit CLI so
  * it runs from a production image that carries no dev dependencies.
  */
-const url = process.env.DATABASE_URL;
-if (!url) {
-	console.error('DATABASE_URL is not set');
-	process.exit(1);
+/**
+ * Opens the connection from either DATABASE_URL or the discrete PG* variables.
+ * The discrete form avoids composing a URL around a password, which breaks
+ * silently when the password contains `@`, `/`, `:` or `#`.
+ */
+function open() {
+	const { DATABASE_URL, PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE } = process.env;
+
+	if (DATABASE_URL) return postgres(DATABASE_URL, { max: 1 });
+
+	if (!PGHOST || !PGUSER || !PGDATABASE) {
+		console.error('Set DATABASE_URL, or PGHOST, PGUSER, PGPASSWORD and PGDATABASE');
+		process.exit(1);
+	}
+
+	return postgres({
+		host: PGHOST,
+		port: Number(PGPORT ?? 5432),
+		user: PGUSER,
+		password: PGPASSWORD,
+		database: PGDATABASE,
+		max: 1
+	});
 }
 
 /** Turns the common connection failures into something actionable. */
@@ -47,7 +66,7 @@ function explain(error) {
 	return null;
 }
 
-const sql = postgres(url, { max: 1 });
+const sql = open();
 
 try {
 	await migrate(drizzle(sql), { migrationsFolder: './drizzle' });
