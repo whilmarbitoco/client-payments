@@ -13,6 +13,7 @@
 # Everything else has a default and only needs setting to override it.
 services:
   app:
+    container_name: payments-app
     build:
       context: .
       dockerfile: Dockerfile
@@ -42,6 +43,7 @@ services:
       - internal
 
   payments-db:
+    container_name: payments-db
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -62,6 +64,7 @@ services:
   # Object storage for payment proofs and project files. Swap the S3_* variables
   # for a hosted provider and this service can be removed.
   payments-minio:
+    container_name: payments-minio
     image: minio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -81,6 +84,7 @@ services:
 
   # Creates the bucket on first boot, then exits.
   minio-init:
+    container_name: payments-minio-init
     image: minio/mc:latest
     restart: on-failure
     depends_on:
