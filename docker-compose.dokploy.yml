@@ -18,7 +18,7 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      PGHOST: db
+      PGHOST: payments-db
       PGPORT: 5432
       PGUSER: ${POSTGRES_USER:-payments}
       PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
@@ -27,21 +27,21 @@ services:
       ORIGIN: ${ORIGIN:?set ORIGIN to the public URL}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Manila}
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://payments-minio:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-client-payments}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY}
     depends_on:
-      db:
+      payments-db:
         condition: service_healthy
-      minio:
+      payments-minio:
         condition: service_healthy
     networks:
       - dokploy-network
       - internal
 
-  db:
+  payments-db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -61,7 +61,7 @@ services:
 
   # Object storage for payment proofs and project files. Swap the S3_* variables
   # for a hosted provider and this service can be removed.
-  minio:
+  payments-minio:
     image: minio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -84,11 +84,11 @@ services:
     image: minio/mc:latest
     restart: on-failure
     depends_on:
-      minio:
+      payments-minio:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 ${S3_ACCESS_KEY_ID} ${S3_SECRET_ACCESS_KEY} &&
+      mc alias set local http://payments-minio:9000 ${S3_ACCESS_KEY_ID} ${S3_SECRET_ACCESS_KEY} &&
       mc mb --ignore-existing local/${S3_BUCKET:-client-payments} &&
       echo 'bucket ready'
       "
