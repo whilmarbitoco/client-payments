@@ -102,8 +102,10 @@ port field.
 
 ### Option A — Docker Compose
 
-1. Create a **Compose** service in Dokploy pointing at this repository.
-2. Compose file: `docker-compose.dokploy.yml`.
+1. In Dokploy, create a **Compose** service — not an Application. An Application
+   builds a Dockerfile, and pointing it at a compose file fails with
+   `unknown instruction: services:`.
+2. Point it at this repository, compose path `./docker-compose.dokploy.yml`.
 3. Paste this into the service's Environment tab, replacing the secret, the
    password, and the domain:
 
@@ -166,6 +168,28 @@ Dokploy's reverse proxy, but setting `ORIGIN` explicitly is the reliable route.
 
 The image also raises `BODY_SIZE_LIMIT` to 12 MB, because adapter-node defaults
 to 512 kB — smaller than the 10 MB uploads the app itself permits.
+
+### Troubleshooting a deploy
+
+**`unknown instruction: services:`** — the service was created as an Application
+rather than a Compose service, so Dokploy is feeding the compose file to the
+Dockerfile builder. Recreate it as a Compose service.
+
+**`password authentication failed for user ...`** — Postgres only applies
+`POSTGRES_PASSWORD` when it first initialises an empty data directory. If the
+stack has been deployed before, the volume still holds the original password and
+changing the variable does nothing. Delete the postgres volume and redeploy
+(this erases the database), or set the stored password to match:
+
+```sql
+ALTER USER payments WITH PASSWORD 'the value of POSTGRES_PASSWORD';
+```
+
+**Form submissions rejected as cross-site** — `ORIGIN` does not match the URL the
+browser used. It must be the exact public origin, scheme included.
+
+**Uploads failing on large files** — the image raises `BODY_SIZE_LIMIT` to 12 MB;
+if a proxy in front of Dokploy imposes its own smaller limit, raise that too.
 
 ### Local verification of the production image
 
