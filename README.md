@@ -100,7 +100,24 @@ The app builds to a plain Node server (`@sveltejs/adapter-node`) and ships as a
 container. It listens on **port 3000** — that is the value to put in Dokploy's
 port field.
 
-### Option A — Application (recommended)
+### Option A — Docker Compose (nothing to configure)
+
+1. Create a **Compose** service in Dokploy pointing at this repository.
+2. Compose file: `docker-compose.dokploy.yml`.
+3. Attach your domain to the `app` service on port **3000**.
+4. Deploy.
+
+That file brings up the app, Postgres, and MinIO together with every value
+already filled in, so there are no environment variables to set. The public URL
+is derived from the headers Dokploy's proxy sends, so share links come out
+correct on whatever domain you attach.
+
+The credentials in that file are real and committed. Postgres and MinIO are only
+reachable on the compose file's private network and are never published to the
+host, so nothing is exposed — but if this repository ever becomes public, rotate
+`BETTER_AUTH_SECRET` and the two passwords.
+
+### Option B — Application with a managed database
 
 1. Create an **Application** in Dokploy pointing at this repository.
 2. Build type: **Dockerfile**. Port: **3000**.
@@ -108,13 +125,7 @@ port field.
 4. Set the environment variables below in the application's Environment tab.
 5. Deploy. Migrations run automatically as the container starts.
 
-### Option B — Docker Compose
-
-Use `docker-compose.dokploy.yml`, which brings up the app, Postgres, and MinIO
-together. Set the same variables plus `POSTGRES_USER`, `POSTGRES_PASSWORD`, and
-`POSTGRES_DB` in Dokploy's environment editor.
-
-### Required environment variables
+### Environment variables (Option B only)
 
 | Variable                                   | Notes                                                            |
 | ------------------------------------------ | ---------------------------------------------------------------- |

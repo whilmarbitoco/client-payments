@@ -1,12 +1,16 @@
-# Dokploy "Docker Compose" deployment: the app plus the two services it needs.
+# Dokploy "Docker Compose" deployment. Everything is filled in — create the
+# service, point it at this file, and deploy. No environment variables to set.
 #
-# If you would rather run the app as a Dokploy *Application* and use Dokploy's
-# own managed Postgres, you do not need this file at all — point the Application
-# at the Dockerfile, set the port to 3000, and supply the same environment
-# variables from the Dokploy UI.
+# ORIGIN is deliberately absent. The app image sets PROTOCOL_HEADER and
+# HOST_HEADER, so SvelteKit reconstructs the public URL from the headers
+# Dokploy's reverse proxy already sends. Public share links follow the same
+# request origin, so they come out correct on whatever domain you attach.
+# If you ever need to pin it, uncomment ORIGIN and PUBLIC_ORIGIN below.
 #
-# Traefik routes to services on the shared dokploy-network, so no host ports are
-# published here.
+# The credentials here are real and live in the repository. Postgres and MinIO
+# are only reachable on the private `internal` network — never published to the
+# host — so nothing here is exposed to the internet. If this repository ever
+# becomes public, rotate BETTER_AUTH_SECRET and the two passwords.
 services:
   app:
     build:
@@ -14,21 +18,21 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      ORIGIN: ${ORIGIN}
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-$ORIGIN}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
-      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Manila}
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_BUCKET: ${S3_BUCKET:-client-payments}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+      DATABASE_URL: postgres://payments:8QeJ2mVtLxR7dPzA@db:5432/payments
+      BETTER_AUTH_SECRET: 6eFaUCDAvSxaJicBkhZjQeAk9Em41BYkLpp4SXKpA6D02TKg
+      APP_TIMEZONE: Asia/Manila
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: client-payments
+      S3_ACCESS_KEY_ID: payments-storage
+      S3_SECRET_ACCESS_KEY: hV4sNqB7ykTuE2mXcRfP9wLd
+      # ORIGIN: https://payments.example.com
+      # PUBLIC_ORIGIN: https://payments.example.com
     depends_on:
       db:
         condition: service_healthy
       minio:
-        condition: service_started
+        condition: service_healthy
     networks:
       - dokploy-network
       - internal
@@ -37,13 +41,13 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: 8QeJ2mVtLxR7dPzA
+      POSTGRES_DB: payments
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      test: ['CMD-SHELL', 'pg_isready -U payments -d payments']
       interval: 10s
       timeout: 5s
       retries: 10
@@ -51,30 +55,37 @@ services:
     networks:
       - internal
 
-  # Object storage for payment proofs and project files. Drop this service and
-  # point the S3_* variables at any S3-compatible provider instead.
+  # Object storage for payment proofs and project files.
   minio:
     image: minio/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY}
+      MINIO_ROOT_USER: payments-storage
+      MINIO_ROOT_PASSWORD: hV4sNqB7ykTuE2mXcRfP9wLd
     volumes:
       - miniodata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'mc ready local || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     networks:
       - internal
 
-  # Creates the bucket once, then exits.
+  # Creates the bucket on first boot, then exits.
   minio-init:
     image: minio/mc:latest
+    restart: on-failure
     depends_on:
-      - minio
+      minio:
+        condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      until mc alias set local http://minio:9000 ${S3_ACCESS_KEY_ID} ${S3_SECRET_ACCESS_KEY}; do sleep 2; done;
-      mc mb --ignore-existing local/${S3_BUCKET:-client-payments};
-      exit 0;
+      mc alias set local http://minio:9000 payments-storage hV4sNqB7ykTuE2mXcRfP9wLd &&
+      mc mb --ignore-existing local/client-payments &&
+      echo 'bucket ready'
       "
     networks:
       - internal
@@ -84,6 +95,7 @@ volumes:
   miniodata:
 
 networks:
+  # Created by Dokploy; this is how Traefik reaches the app container.
   dokploy-network:
     external: true
   internal:
