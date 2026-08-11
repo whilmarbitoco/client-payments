@@ -94,6 +94,57 @@ Creation and editing happen in modals built on the native `<dialog>` element; th
 still exist and work without JavaScript. Project creation keeps its own page — it composes pricing
 items, adjustments, milestones, and a payment schedule in one pass, and needs the room.
 
+## Deploying to Dokploy
+
+The app builds to a plain Node server (`@sveltejs/adapter-node`) and ships as a
+container. It listens on **port 3000** — that is the value to put in Dokploy's
+port field.
+
+### Option A — Application (recommended)
+
+1. Create an **Application** in Dokploy pointing at this repository.
+2. Build type: **Dockerfile**. Port: **3000**.
+3. Create a **Postgres** database in Dokploy and copy its connection string.
+4. Set the environment variables below in the application's Environment tab.
+5. Deploy. Migrations run automatically as the container starts.
+
+### Option B — Docker Compose
+
+Use `docker-compose.dokploy.yml`, which brings up the app, Postgres, and MinIO
+together. Set the same variables plus `POSTGRES_USER`, `POSTGRES_PASSWORD`, and
+`POSTGRES_DB` in Dokploy's environment editor.
+
+### Required environment variables
+
+| Variable                                   | Notes                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------- |
+| `DATABASE_URL`                             | Postgres connection string                                       |
+| `ORIGIN`                                   | The public URL, e.g. `https://payments.example.com` — see below  |
+| `BETTER_AUTH_SECRET`                       | 32+ random characters                                            |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`    | Object storage for payment proofs and files                      |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Object storage credentials                                       |
+| `PUBLIC_ORIGIN`                            | Optional; defaults to `ORIGIN`. Used to build public share links |
+| `APP_TIMEZONE`                             | Optional; defaults to `Asia/Manila`                              |
+| `RUN_MIGRATIONS`                           | Optional; set `false` to skip migrations on boot                 |
+
+**`ORIGIN` matters.** The whole app runs on form actions, and SvelteKit rejects
+a POST whose origin it cannot verify. The image already sets
+`PROTOCOL_HEADER`/`HOST_HEADER` so the origin can be reconstructed from
+Dokploy's reverse proxy, but setting `ORIGIN` explicitly is the reliable route.
+
+The image also raises `BODY_SIZE_LIMIT` to 12 MB, because adapter-node defaults
+to 512 kB — smaller than the 10 MB uploads the app itself permits.
+
+### Local verification of the production image
+
+```sh
+docker build -t client-payments .
+docker run --rm -p 3000:3000   -e DATABASE_URL=... -e ORIGIN=http://localhost:3000 -e BETTER_AUTH_SECRET=...   client-payments
+```
+
+`GET /healthz` returns 200 when the app can reach the database, 503 when it
+cannot; the container uses it as its Docker health check.
+
 ## Tests
 
 ```sh
