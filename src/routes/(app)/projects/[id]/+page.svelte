@@ -6,12 +6,10 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import PaymentForm from '$lib/components/PaymentForm.svelte';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
-	import ProjectForm from '$lib/components/ProjectForm.svelte';
 	import SectionCard from '$lib/components/SectionCard.svelte';
 	import Timeline from '$lib/components/Timeline.svelte';
 	import { confirmSubmit } from '$lib/utils/confirm-action';
 	import { enhanceFeedback } from '$lib/utils/enhance';
-	import { toast } from '$lib/stores/toast';
 	import { formatDate, formatDateTime } from '$lib/utils/dates';
 	import { formatBps, formatMoney } from '$lib/utils/money';
 	import {
@@ -47,7 +45,6 @@
 	type Payment = (typeof data.payments)[number];
 
 	// One modal per kind, holding the row being edited — `null` means "add new".
-	let editProject = $state(false);
 	let itemModal = $state<{ open: boolean; row: Item | null }>({ open: false, row: null });
 	let adjustmentModal = $state<{ open: boolean; row: Adjustment | null }>({
 		open: false,
@@ -58,29 +55,9 @@
 	let paymentModal = $state<{ open: boolean; row: Payment | null }>({ open: false, row: null });
 	let uploadModal = $state(false);
 
-	let copied = $state(false);
-
-	async function copyLink(url: string) {
-		try {
-			await navigator.clipboard.writeText(url);
-			copied = true;
-			toast('Public link copied.', 'success');
-			setTimeout(() => (copied = false), 2500);
-		} catch {
-			toast('Could not copy the link. Select it and copy manually.', 'error');
-		}
-	}
-
 	function centsToInput(cents: number): string {
 		return (cents / 100).toFixed(2);
 	}
-
-	const statusActions = [
-		{ value: 'ACTIVE', label: 'Mark active' },
-		{ value: 'ON_HOLD', label: 'Put on hold' },
-		{ value: 'COMPLETED', label: 'Mark completed' },
-		{ value: 'CANCELLED', label: 'Cancel project' }
-	];
 </script>
 
 <svelte:head><title>{titleFor(project.name)}</title></svelte:head>
@@ -120,16 +97,7 @@
 	</div>
 
 	<div class="flex flex-wrap items-center gap-2">
-		<a
-			href="/projects/{project.id}/edit"
-			onclick={(e) => {
-				e.preventDefault();
-				editProject = true;
-			}}
-			class="btn-quiet btn-lg"
-		>
-			Edit project
-		</a>
+		<a href="/projects/{project.id}/settings" class="btn-quiet btn-lg">Settings</a>
 		<button
 			type="button"
 			class="btn-primary btn-lg"
@@ -637,7 +605,7 @@
 	</div>
 
 	<!-- ------------------------------ Right column ------------------------------ -->
-	<div class="space-y-5">
+	<div class="space-y-5 self-start lg:sticky lg:top-6">
 		<SectionCard title="Financial summary">
 			<FinancialSummary financials={project.financials} />
 			{#if collectionNote(project.collection)}
@@ -696,93 +664,19 @@
 			</div>
 		</SectionCard>
 
-		<SectionCard title="Status">
-			<div class="flex flex-wrap gap-2 p-4">
-				{#each statusActions as action}
-					{#if project.status !== action.value}
-						<form
-							method="POST"
-							action="?/setStatus"
-							use:enhanceFeedback={{ successMessage: 'Project status updated.' }}
-						>
-							<input type="hidden" name="status" value={action.value} />
-							<button
-								type="submit"
-								class={action.value === 'CANCELLED' ? 'btn-danger' : 'btn-quiet'}
-							>
-								{action.label}
-							</button>
-						</form>
-					{/if}
-				{/each}
-			</div>
-		</SectionCard>
-
-		<SectionCard title="Client link" description="A read-only page you can send to the client.">
-			<div class="space-y-3 p-4">
-				{#if data.publicUrl}
-					<Badge label="Sharing is on" variant="green" size="sm" />
-					<div class="flex items-center gap-2">
-						<input
-							readonly
-							value={data.publicUrl}
-							aria-label="Public project link"
-							class="field num bg-gray-50 text-xs"
-						/>
-						<button type="button" class="btn-quiet" onclick={() => copyLink(data.publicUrl!)}>
-							{copied ? 'Copied' : 'Copy'}
-						</button>
-					</div>
-					<div class="flex flex-wrap gap-2">
-						<a href={data.publicUrl} target="_blank" rel="noopener" class="btn-quiet">
-							Open preview
-						</a>
-						<form
-							method="POST"
-							action="?/share"
-							use:confirmSubmit={{
-								title: 'Regenerate the link?',
-								message:
-									'The current link stops working straight away, and anyone using it will need the new one.',
-								confirmLabel: 'Regenerate link'
-							}}
-							use:enhanceFeedback={{ successMessage: 'Public link regenerated.' }}
-						>
-							<input type="hidden" name="mode" value="regenerate" />
-							<button type="submit" class="btn-quiet">Regenerate</button>
-						</form>
-						<form
-							method="POST"
-							action="?/share"
-							use:confirmSubmit={{
-								title: 'Turn off sharing?',
-								message: 'The client loses access to the project page straight away.',
-								confirmLabel: 'Turn off sharing'
-							}}
-							use:enhanceFeedback={{ successMessage: 'Public sharing turned off.' }}
-						>
-							<input type="hidden" name="mode" value="disable" />
-							<button type="submit" class="btn-danger">Turn off</button>
-						</form>
-					</div>
-				{:else}
-					<p class="text-sm text-gray-600">
-						Sharing is off. Nobody outside your account can see this project.
-					</p>
-					{#if project.status === 'DRAFT' || project.status === 'CANCELLED'}
-						<p class="text-xs text-amber-700">
-							Draft and cancelled projects are never shared. Mark the project active first.
-						</p>
-					{/if}
-					<form
-						method="POST"
-						action="?/share"
-						use:enhanceFeedback={{ successMessage: 'Public sharing turned on.' }}
-					>
-						<input type="hidden" name="mode" value="enable" />
-						<button type="submit" class="btn-primary">Turn on sharing</button>
-					</form>
-				{/if}
+		<SectionCard title="Client link">
+			<div class="flex items-center justify-between gap-3 p-4">
+				<Badge
+					label={data.publicUrl ? 'Sharing is on' : 'Sharing is off'}
+					variant={data.publicUrl ? 'green' : 'gray'}
+					size="sm"
+				/>
+				<a
+					href="/projects/{project.id}/settings#sharing"
+					class="text-xs font-medium text-blue-700 hover:text-blue-800"
+				>
+					Manage
+				</a>
 			</div>
 		</SectionCard>
 
@@ -793,63 +687,18 @@
 				{:else}
 					<p class="text-gray-500">Nothing noted yet.</p>
 				{/if}
-				<button
-					type="button"
-					class="mt-3 text-xs font-medium text-blue-700 hover:text-blue-800"
-					onclick={() => (editProject = true)}
+				<a
+					href="/projects/{project.id}/settings#notes"
+					class="mt-3 inline-block text-xs font-medium text-blue-700 hover:text-blue-800"
 				>
 					Edit notes
-				</button>
-			</div>
-		</SectionCard>
-
-		<SectionCard title="Delete project">
-			<div class="p-4">
-				<p class="text-xs text-gray-600">
-					Deleting removes the pricing, milestones, and files. Projects with recorded payments can't
-					be deleted — cancel them instead so the financial history survives.
-				</p>
-				<form
-					method="POST"
-					action="?/deleteProject"
-					use:confirmSubmit={{
-						title: 'Delete this project?',
-						message: `“${project.name}” and everything attached to it will be removed for good.`,
-						confirmLabel: 'Delete project'
-					}}
-					use:enhanceFeedback={{ errorMessage: 'This project could not be deleted.' }}
-					class="mt-3"
-				>
-					<button type="submit" class="btn-danger">Delete project</button>
-				</form>
+				</a>
 			</div>
 		</SectionCard>
 	</div>
 </div>
 
 <!-- ---------------------------------- Modals ---------------------------------- -->
-
-<Modal bind:open={editProject} title="Edit project" description={project.name} size="lg">
-	<ProjectForm
-		clients={[{ id: data.client.id, name: data.client.name, company: data.client.company }]}
-		initial={{
-			clientId: project.clientId,
-			name: project.name,
-			description: project.description ?? '',
-			notes: project.notes ?? '',
-			startDate: project.startDate ?? '',
-			agreedDeliveryDate: project.agreedDeliveryDate ?? '',
-			actualCompletionDate: project.actualCompletionDate ?? '',
-			status: project.status
-		}}
-		action={`/projects/${project.id}/edit?/update`}
-		submitLabel="Save changes"
-		withLines={false}
-		successMessage="Project updated."
-		onCancel={() => (editProject = false)}
-		onDone={() => (editProject = false)}
-	/>
-</Modal>
 
 <Modal
 	bind:open={itemModal.open}

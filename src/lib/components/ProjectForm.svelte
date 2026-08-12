@@ -41,6 +41,7 @@
 		submitLabel = 'Create project',
 		cancelHref = '/projects',
 		withLines = true,
+		withStatus = true,
 		successMessage = 'Project created.',
 		onCancel,
 		onDone
@@ -52,6 +53,12 @@
 		submitLabel?: string;
 		cancelHref?: string;
 		withLines?: boolean;
+		/**
+		 * Settings owns the status through its own card, which also stamps the
+		 * completion date. Two controls writing the same field would let a stale
+		 * form submit quietly revert a status change.
+		 */
+		withStatus?: boolean;
 		successMessage?: string;
 		onCancel?: () => void;
 		onDone?: () => void;
@@ -218,14 +225,19 @@
 					<p id="delivery-error" class="mt-1 text-sm text-red-600">{errors.agreedDeliveryDate}</p>
 				{/if}
 			</div>
-			<div>
-				<label for="status" class="block text-sm font-medium text-gray-700">Status</label>
-				<select id="status" name="status" value={initial?.status ?? 'DRAFT'} class={inputClass}>
-					{#each PROJECT_STATUSES as status}
-						<option value={status}>{projectStatusMeta(status).label}</option>
-					{/each}
-				</select>
-			</div>
+			{#if withStatus}
+				<div>
+					<label for="status" class="block text-sm font-medium text-gray-700">Status</label>
+					<select id="status" name="status" value={initial?.status ?? 'DRAFT'} class={inputClass}>
+						{#each PROJECT_STATUSES as status}
+							<option value={status}>{projectStatusMeta(status).label}</option>
+						{/each}
+					</select>
+				</div>
+			{:else}
+				<!-- The schema still requires the enum, so carry the current value. -->
+				<input type="hidden" name="status" value={initial?.status ?? 'DRAFT'} />
+			{/if}
 		</div>
 
 		{#if !withLines}

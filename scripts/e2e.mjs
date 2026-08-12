@@ -663,7 +663,7 @@ async function main() {
 	// ------------------------- 5. public sharing --------------------------
 	let token;
 	{
-		const res = await action(`${P}?/share`, { mode: 'enable' });
+		const res = await action(`${P}/settings?/share`, { mode: 'enable' });
 		check('share enable succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		eq('public sharing is enabled in the database', row?.public_enabled, true);
@@ -725,7 +725,7 @@ async function main() {
 
 	{
 		const oldToken = token;
-		const res = await action(`${P}?/share`, { mode: 'regenerate' });
+		const res = await action(`${P}/settings?/share`, { mode: 'regenerate' });
 		check('share regenerate succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		check('regenerate minted a different token', row?.public_token !== oldToken);
@@ -737,7 +737,7 @@ async function main() {
 	}
 
 	{
-		const res = await action(`${P}?/share`, { mode: 'disable' });
+		const res = await action(`${P}/settings?/share`, { mode: 'disable' });
 		check('share disable succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		eq('public sharing is disabled in the database', row?.public_enabled, false);
@@ -746,7 +746,7 @@ async function main() {
 	}
 
 	{
-		const res = await action(`${P}?/share`, { mode: 'bogus' });
+		const res = await action(`${P}/settings?/share`, { mode: 'bogus' });
 		check('share rejects an unknown mode', isFailure(res, 400), describe(res));
 	}
 
@@ -1167,26 +1167,26 @@ async function main() {
 
 	// -------------------------- 12. project status -------------------------
 	{
-		const res = await action(`${P}?/setStatus`, { status: 'ON_HOLD' });
+		const res = await action(`${P}/settings?/setStatus`, { status: 'ON_HOLD' });
 		check('setStatus succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		eq('project status is ON_HOLD', row?.status, 'ON_HOLD');
 
-		const complete = await action(`${P}?/setStatus`, { status: 'COMPLETED' });
+		const complete = await action(`${P}/settings?/setStatus`, { status: 'COMPLETED' });
 		check('setStatus to COMPLETED succeeds', isSuccess(complete), describe(complete));
 		const completed = await one(sql`select * from projects where id = ${projectId}`);
 		eq('completed project status', completed?.status, 'COMPLETED');
 		check('completing stamps the completion date', Boolean(completed?.actual_completion_date));
 
-		const bad = await action(`${P}?/setStatus`, { status: 'NOPE' });
+		const bad = await action(`${P}/settings?/setStatus`, { status: 'NOPE' });
 		check('setStatus rejects an unknown status', isFailure(bad, 400), describe(bad));
 
-		await action(`${P}?/setStatus`, { status: 'ACTIVE' });
+		await action(`${P}/settings?/setStatus`, { status: 'ACTIVE' });
 	}
 
 	// --------------------------- 13. project edit --------------------------
 	{
-		const res = await action(`/projects/${projectId}/edit?/update`, {
+		const res = await action(`/projects/${projectId}/settings?/update`, {
 			clientId,
 			name: `${projectName} Renamed`,
 			description: 'Full stack build, revised',
@@ -1228,7 +1228,7 @@ async function main() {
 
 	// --------------------------- 15. deleteProject --------------------------
 	{
-		const res = await action(`${P}?/deleteProject`, {});
+		const res = await action(`${P}/settings?/deleteProject`, {});
 		check(
 			'deleteProject refuses a project with active payments',
 			isFailure(res, 400),
@@ -1246,7 +1246,7 @@ async function main() {
 		});
 		check('disposable project created', isRedirect(created), describe(created));
 		const disposableId = idFromLocation(created.location, '/projects/');
-		const res = await action(`/projects/${disposableId}?/deleteProject`, {});
+		const res = await action(`/projects/${disposableId}/settings?/deleteProject`, {});
 		check('deleteProject succeeds without payments', isRedirect(res), describe(res));
 		eq('deleteProject redirects to /projects', res.location, '/projects');
 		const row = await one(sql`select * from projects where id = ${disposableId}`);

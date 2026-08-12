@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { env } from '$env/dynamic/private';
 import { db } from '$lib/server/db';
 import {
 	activityEvents,
@@ -80,6 +81,14 @@ export function enrichProject(row: ProjectRowWithData, today: string): EnrichedP
 	});
 
 	return { ...row, financials, delivery, progress, collection };
+}
+
+/**
+ * The origin public share links are built from. Behind a reverse proxy the
+ * request origin is the internal one, so the configured value wins.
+ */
+export function publicOrigin(requestOrigin: string): string {
+	return env.PUBLIC_ORIGIN || env.ORIGIN || requestOrigin;
 }
 
 // --------------------------------- Queries ---------------------------------

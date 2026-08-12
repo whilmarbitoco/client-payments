@@ -1,13 +1,6 @@
-import { error, fail, redirect } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
+import { error, fail } from '@sveltejs/kit';
 import { requireUser } from '$lib/server/auth-helpers';
-import { setFlashMessage } from '$lib/server/flash';
-import {
-	deleteProject,
-	getProjectDetail,
-	setProjectStatus,
-	updatePublicSharing
-} from '$lib/server/projects';
+import { getProjectDetail, publicOrigin } from '$lib/server/projects';
 import {
 	addAdjustment,
 	addProjectItem,
@@ -39,8 +32,8 @@ import {
 } from '$lib/validation/projects';
 import { paymentFormSchema } from '$lib/validation/payments';
 import { fileUploadSchema } from '$lib/validation/files';
-import { MILESTONE_STATUSES, PROJECT_STATUSES } from '$lib/types';
-import type { MilestoneStatus, ProjectStatus } from '$lib/types';
+import { MILESTONE_STATUSES } from '$lib/types';
+import type { MilestoneStatus } from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -49,11 +42,6 @@ export const load: PageServerLoad = async (event) => {
 	if (!detail) throw error(404, 'Project not found');
 	return { ...detail, timeZone: event.locals.timeZone };
 };
-
-/** Public links use PUBLIC_ORIGIN when configured, falling back to the request origin. */
-function publicOrigin(requestOrigin: string): string {
-	return env.PUBLIC_ORIGIN || env.ORIGIN || requestOrigin;
-}
 
 const NOT_FOUND = 'That record no longer exists, or it is not yours.';
 
@@ -268,44 +256,5 @@ export const actions: Actions = {
 		const data = formObject(await event.request.formData());
 		const ok = await deleteProjectFile(user.id, data.fileId ?? '');
 		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
-	},
-
-	// ------------------------------ Project status -------------------------------
-	setStatus: async (event) => {
-		const user = requireUser(event);
-		const data = formObject(await event.request.formData());
-		const status = data.status as ProjectStatus;
-		if (!PROJECT_STATUSES.includes(status)) {
-			return fail(400, { message: 'Select a valid project status.' });
-		}
-		const ok = await setProjectStatus(user.id, event.params.id, status);
-		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
-	},
-
-	// ------------------------------ Public sharing -------------------------------
-	share: async (event) => {
-		const user = requireUser(event);
-		const data = formObject(await event.request.formData());
-		const action = data.mode;
-		if (action !== 'enable' && action !== 'disable' && action !== 'regenerate') {
-			return fail(400, { message: 'Unknown sharing action.' });
-		}
-		const result = await updatePublicSharing(user.id, event.params.id, action);
-		return result ? { success: true } : fail(404, { message: NOT_FOUND });
-	},
-
-	// -------------------------------- Deletion ---------------------------------
-	deleteProject: async (event) => {
-		const user = requireUser(event);
-		const result = await deleteProject(user.id, event.params.id);
-		if (result === 'not_found') return fail(404, { message: NOT_FOUND });
-		if (result === 'has_payments') {
-			return fail(400, {
-				message:
-					'This project has recorded payments. Cancel the project instead so its financial history is kept.'
-			});
-		}
-		setFlashMessage(event, 'Project deleted.');
-		throw redirect(303, '/projects');
 	}
 };
