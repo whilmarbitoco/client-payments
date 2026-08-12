@@ -1,6 +1,5 @@
-import { error, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import { requireUser } from '$lib/server/auth-helpers';
-import { getProjectDetail, publicOrigin } from '$lib/server/projects';
 import {
 	addAdjustment,
 	addProjectItem,
@@ -34,14 +33,7 @@ import { paymentFormSchema } from '$lib/validation/payments';
 import { fileUploadSchema } from '$lib/validation/files';
 import { MILESTONE_STATUSES } from '$lib/types';
 import type { MilestoneStatus } from '$lib/types';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async (event) => {
-	const user = requireUser(event);
-	const detail = await getProjectDetail(user.id, event.params.id, publicOrigin(event.url.origin));
-	if (!detail) throw error(404, 'Project not found');
-	return { ...detail, timeZone: event.locals.timeZone };
-};
+import type { Actions } from './$types';
 
 const NOT_FOUND = 'That record no longer exists, or it is not yours.';
 

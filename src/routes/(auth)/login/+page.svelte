@@ -34,7 +34,7 @@
 
 <div class="my-6 flex items-center gap-3">
 	<div class="h-px flex-1 bg-gray-200"></div>
-	<span class="text-xs font-medium uppercase tracking-wide text-gray-400">or</span>
+	<span class="text-xs font-medium tracking-wide text-gray-400 uppercase">or</span>
 	<div class="h-px flex-1 bg-gray-200"></div>
 </div>
 

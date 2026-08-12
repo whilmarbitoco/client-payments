@@ -1,9 +1,7 @@
-import { error, fail, redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { listClientOptions } from '$lib/server/clients';
 import {
 	deleteProject,
-	getProjectDetail,
-	publicOrigin,
 	setProjectStatus,
 	updatePublicSharing,
 	updateProject
@@ -20,31 +18,8 @@ import type { Actions, PageServerLoad } from './$types';
 const NOT_FOUND = 'That project no longer exists, or it is not yours.';
 
 export const load: PageServerLoad = async (event) => {
-	const user = requireUser(event);
-	// The share panel lives here now, so the link has to be built from the
-	// configured origin rather than the internal one the proxy hands us.
-	const detail = await getProjectDetail(user.id, event.params.id, publicOrigin(event.url.origin));
-	if (!detail) throw error(404, 'Project not found');
-
-	const clients = await listClientOptions(user.id);
-
-	return {
-		clients,
-		publicUrl: detail.publicUrl,
-		/** Lets the delete button explain itself before the server refuses. */
-		hasActivePayments: detail.payments.some((payment) => payment.status === 'ACTIVE'),
-		project: {
-			id: detail.project.id,
-			clientId: detail.project.clientId,
-			name: detail.project.name,
-			description: detail.project.description ?? '',
-			notes: detail.project.notes ?? '',
-			startDate: detail.project.startDate ?? '',
-			agreedDeliveryDate: detail.project.agreedDeliveryDate ?? '',
-			actualCompletionDate: detail.project.actualCompletionDate ?? '',
-			status: detail.project.status
-		}
-	};
+	// Everything else about the project comes from the layout load.
+	return { clients: await listClientOptions(requireUser(event).id) };
 };
 
 export const actions: Actions = {
