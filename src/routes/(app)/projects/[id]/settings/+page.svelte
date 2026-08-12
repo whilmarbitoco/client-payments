@@ -1,14 +1,23 @@
 <script lang="ts">
-	import { titleFor } from '$lib/app';
 	import Badge from '$lib/components/Badge.svelte';
 	import ProjectForm from '$lib/components/ProjectForm.svelte';
 	import SectionCard from '$lib/components/SectionCard.svelte';
 	import { confirmSubmit } from '$lib/utils/confirm-action';
 	import { enhanceFeedback } from '$lib/utils/enhance';
 	import { toast } from '$lib/stores/toast';
-	import { projectStatusMeta } from '$lib/utils/labels';
 
 	let { data, form } = $props();
+
+	const initial = $derived({
+		clientId: data.project.clientId,
+		name: data.project.name,
+		description: data.project.description ?? '',
+		notes: data.project.notes ?? '',
+		startDate: data.project.startDate ?? '',
+		agreedDeliveryDate: data.project.agreedDeliveryDate ?? '',
+		actualCompletionDate: data.project.actualCompletionDate ?? '',
+		status: data.project.status
+	});
 
 	let copied = $state(false);
 
@@ -30,37 +39,16 @@
 		{ value: 'CANCELLED', label: 'Cancel project' }
 	];
 
-	const currentStatus = $derived(projectStatusMeta(data.project.status));
+	const hasActivePayments = $derived(data.payments.some((payment) => payment.status === 'ACTIVE'));
+
 </script>
 
-<svelte:head><title>{titleFor(`${data.project.name} settings`)}</title></svelte:head>
-
-<div class="mx-auto max-w-3xl">
-	<nav class="text-xs text-gray-500" aria-label="Breadcrumb">
-		<a href="/projects" class="hover:text-gray-900">Projects</a>
-		<span aria-hidden="true" class="px-1">/</span>
-		<a href="/projects/{data.project.id}" class="hover:text-gray-900">{data.project.name}</a>
-		<span aria-hidden="true" class="px-1">/</span>
-		<span class="text-gray-700">Settings</span>
-	</nav>
-
-	<header class="mt-3 flex flex-wrap items-center justify-between gap-3">
-		<h1 class="text-[1.75rem] leading-tight font-semibold text-gray-900">Project settings</h1>
-		<Badge label={currentStatus.label} variant={currentStatus.variant} />
-	</header>
-	<p class="mt-1.5 text-sm text-gray-500">
-		Pricing, payments, milestones and files stay on the
-		<a href="/projects/{data.project.id}" class="font-medium text-blue-700 hover:text-blue-800">
-			project page
-		</a>.
-	</p>
-
-	<div class="mt-7 space-y-5">
+<div class="mx-auto max-w-3xl space-y-5">
 		<SectionCard title="Details" id="details">
 			<div class="p-4 md:p-5">
 				<ProjectForm
 					clients={data.clients}
-					initial={data.project}
+					{initial}
 					errors={form?.errors ?? {}}
 					action="?/update"
 					submitLabel="Save changes"
@@ -168,7 +156,7 @@
 
 		<SectionCard title="Delete project">
 			<div class="p-4">
-				{#if data.hasActivePayments}
+				{#if hasActivePayments}
 					<p class="text-sm text-gray-600">
 						This project has recorded payments, so it cannot be deleted — cancel it instead and its
 						financial history survives.
@@ -194,4 +182,3 @@
 			</div>
 		</SectionCard>
 	</div>
-</div>

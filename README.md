@@ -15,7 +15,7 @@ Better Auth · S3-compatible object storage (MinIO in development).
 
 ```sh
 npm install
-cp .env.example .env      # then fill in BETTER_AUTH_SECRET
+cp .env.example .env      # then fill in BETTER_AUTH_SECRET and Google OAuth values
 npm run db:start          # Postgres + MinIO via Docker
 npm run db:migrate        # apply migrations
 npm run db:seed           # optional demo data
@@ -214,3 +214,14 @@ npm run test
 Covers the financial engine (items, percentage and fixed adjustments, partial and full payments,
 overpayment, refunds), delivery status across every date relationship, payment-schedule allocation,
 public serialization and share-token access rules, form validation, and upload guards.
+
+## Google OAuth
+
+To enable Google sign-in:
+
+1. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`.
+2. Keep `ORIGIN` aligned with the current environment.
+3. Register these redirect URIs in Google Cloud:
+   - `http://localhost:5173/api/auth/callback/google`
+   - `https://payme.whilmarbitoco.qzz.io/api/auth/callback/google`
+4. Restart the app and use `Continue with Google` on `/login` or `/signup`.

@@ -6,11 +6,24 @@ import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
 
 function createAuth() {
+	const googleClientId = env.GOOGLE_CLIENT_ID;
+	const googleClientSecret = env.GOOGLE_CLIENT_SECRET;
+
 	return betterAuth({
 		baseURL: env.ORIGIN,
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg' }),
 		emailAndPassword: { enabled: true },
+		...(googleClientId && googleClientSecret
+			? {
+					socialProviders: {
+						google: {
+							clientId: googleClientId,
+							clientSecret: googleClientSecret
+						}
+					}
+				}
+			: {}),
 		plugins: [
 			sveltekitCookies(getRequestEvent) // make sure this is the last plugin in the array
 		]

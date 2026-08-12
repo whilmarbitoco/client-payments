@@ -1,13 +1,43 @@
 <script lang="ts">
+	import { authClient } from '$lib/auth-client';
 	import { titleFor } from '$lib/app';
 	import { enhanceFeedback } from '$lib/utils/enhance';
+
+	let googleSigningIn = $state(false);
 	let { form } = $props();
+
+	async function signInWithGoogle() {
+		googleSigningIn = true;
+		try {
+			await authClient.signIn.social({
+				provider: 'google',
+				callbackURL: '/dashboard'
+			});
+		} finally {
+			googleSigningIn = false;
+		}
+	}
 </script>
 
 <svelte:head><title>{titleFor('Create account')}</title></svelte:head>
 
 <h1 class="text-lg font-semibold text-gray-900">Create account</h1>
 <p class="mt-1 text-sm text-gray-500">Start tracking clients, projects, and payments.</p>
+
+<button
+	type="button"
+	class="btn-quiet btn-lg mt-6 w-full"
+	disabled={googleSigningIn}
+	onclick={signInWithGoogle}
+>
+	{googleSigningIn ? 'Redirecting to Google...' : 'Continue with Google'}
+</button>
+
+<div class="my-6 flex items-center gap-3">
+	<div class="h-px flex-1 bg-gray-200"></div>
+	<span class="text-xs font-medium uppercase tracking-wide text-gray-400">or</span>
+	<div class="h-px flex-1 bg-gray-200"></div>
+</div>
 
 {#if form?.message}
 	<p
