@@ -14,6 +14,11 @@ function createAuth() {
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg' }),
 		emailAndPassword: { enabled: true },
+		account: {
+			accountLinking: {
+				trustedProviders: ['google']
+			}
+		},
 		...(googleClientId && googleClientSecret
 			? {
 					socialProviders: {
