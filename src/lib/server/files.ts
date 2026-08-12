@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { and, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { clients, files, payments, projects } from '$lib/server/db/schema';
 import { createActivity } from '$lib/server/activity';
 import { isUuid, ownedProject } from '$lib/server/ownership';
 import { deleteFile, getFile, storageKey, uploadFile } from '$lib/server/storage';
-import { checkUploadedFile, safeFileName } from '$lib/validation/files';
+import {
+	ALLOWED_MIME_TYPES,
+	STRIPPABLE_MIME_TYPES,
+	checkUploadedFile,
+	safeFileName,
+	sniffMimeType
+} from '$lib/validation/files';
 import type { FileUploadValues } from '$lib/validation/files';
 
 type FileRow = typeof files.$inferSelect;
@@ -47,9 +54,28 @@ export async function uploadProjectFile(
 
 	const fileId = randomUUID();
 	const key = storageKey(project.id, fileId);
-	const buffer = Buffer.from(await file.arrayBuffer());
+	const original = Buffer.from(await file.arrayBuffer());
 
-	await uploadFile({ key, body: buffer, contentType: file.type });
+	// The declared type is only a claim; the bytes decide.
+	const mimeType = sniffMimeType(original);
+	if (!mimeType || !ALLOWED_MIME_TYPES.includes(mimeType as (typeof ALLOWED_MIME_TYPES)[number])) {
+		return { ok: false, message: 'Unsupported file type. Upload a JPEG, PNG, WebP, GIF, or PDF.' };
+	}
+
+	// Payment proofs are phone photos and screenshots, which carry GPS
+	// coordinates, device details and capture times. Re-encoding drops all of it.
+	// `.rotate()` runs first so the EXIF orientation is baked into the pixels
+	// before the tag it depends on is discarded, or portrait photos land sideways.
+	let body = original;
+	if (STRIPPABLE_MIME_TYPES.includes(mimeType as (typeof STRIPPABLE_MIME_TYPES)[number])) {
+		try {
+			body = await sharp(original).rotate().toBuffer();
+		} catch {
+			return { ok: false, message: 'That image could not be read. Try exporting it again.' };
+		}
+	}
+
+	await uploadFile({ key, body, contentType: mimeType });
 
 	await db.transaction(async (tx) => {
 		await tx.insert(files).values({
@@ -58,8 +84,9 @@ export async function uploadProjectFile(
 			paymentId,
 			category: values.category,
 			originalName: safeFileName(file.name),
-			mimeType: file.type,
-			sizeBytes: buffer.byteLength,
+			mimeType,
+			// After re-encoding, so the row describes what is really in the bucket.
+			sizeBytes: body.byteLength,
 			storageKey: key,
 			visibility: values.visibility
 		});

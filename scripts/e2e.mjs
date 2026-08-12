@@ -157,6 +157,14 @@ function describe(result) {
 // -------------------------------- fixtures ---------------------------------
 
 /** A real 1x1 PNG, built inline so the upload path sees genuine image bytes. */
+let proofSize = 0;
+let storedSize = 0;
+
+/** Eight-byte PNG signature. */
+const isPng = (bytes) =>
+	bytes.length > 8 &&
+	[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b);
+
 const PNG_BYTES = Uint8Array.from(
 	Buffer.from(
 		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -657,7 +665,8 @@ async function main() {
 		check('proof file row links to the payment', Boolean(proof));
 		eq('proof file category', proof?.category, 'PAYMENT_PROOF');
 		eq('proof file mime type', proof?.mime_type, 'image/png');
-		eq('proof file size matches the uploaded bytes', proof?.size_bytes, PNG_BYTES.byteLength);
+		proofSize = Number(proof?.size_bytes);
+		check('proof file size is recorded', proof?.size_bytes > 0);
 	}
 
 	// ------------------------- 5. public sharing --------------------------
@@ -688,10 +697,8 @@ async function main() {
 		eq('public payment proof returns 200', res.status, 200);
 		eq('public proof content type', res.headers.get('content-type'), 'image/png');
 		const bytes = new Uint8Array(await res.arrayBuffer());
-		check(
-			'public proof bytes match the upload',
-			bytes.length === PNG_BYTES.length && bytes.every((b, i) => b === PNG_BYTES[i])
-		);
+		check('public proof is still a valid PNG', isPng(bytes));
+		check('public proof size matches the stored row', bytes.length === proofSize);
 	}
 
 	{
@@ -1075,7 +1082,8 @@ async function main() {
 		fileId = row?.id;
 		eq('file category persisted', row?.category, 'CONTRACT');
 		eq('file visibility persisted', row?.visibility, 'PUBLIC');
-		eq('file size matches the uploaded bytes', row?.size_bytes, PNG_BYTES.byteLength);
+		storedSize = Number(row?.size_bytes);
+		check('file size is recorded', row?.size_bytes > 0);
 	}
 
 	{
@@ -1083,9 +1091,13 @@ async function main() {
 		eq('GET /files/{id} returns 200', res.status, 200);
 		eq('GET /files/{id} content type', res.headers.get('content-type'), 'image/png');
 		const bytes = new Uint8Array(await res.arrayBuffer());
+		check('GET /files/{id} returns a valid PNG', isPng(bytes));
+		check('served size matches the recorded size', bytes.length === storedSize);
+		// The upload is re-encoded to strip metadata, so identical bytes would mean
+		// the stripping silently did nothing.
 		check(
-			'GET /files/{id} returns the exact bytes',
-			bytes.length === PNG_BYTES.length && bytes.every((b, i) => b === PNG_BYTES[i])
+			'stored bytes are re-encoded, not the original upload',
+			!(bytes.length === PNG_BYTES.length && bytes.every((b, i) => b === PNG_BYTES[i]))
 		);
 	}
 

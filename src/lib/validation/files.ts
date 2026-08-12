@@ -50,3 +50,28 @@ export function safeFileName(name: string): string {
 	const base = name.split(/[\\/]/).pop() ?? 'file';
 	return base.replace(/[^\w.\- ]+/g, '_').slice(0, 200) || 'file';
 }
+
+/**
+ * Identifies a file from its leading bytes.
+ *
+ * The browser-supplied `file.type` is just a claim: a request can label anything
+ * `image/png`. What actually gets stored and served is decided here.
+ */
+export function sniffMimeType(buffer: Buffer): string | null {
+	const startsWith = (...bytes: number[]) => bytes.every((byte, index) => buffer[index] === byte);
+	const ascii = (offset: number, text: string) =>
+		buffer.subarray(offset, offset + text.length).toString('latin1') === text;
+
+	if (startsWith(0xff, 0xd8, 0xff)) return 'image/jpeg';
+	if (startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+	if (ascii(0, 'GIF87a') || ascii(0, 'GIF89a')) return 'image/gif';
+	if (ascii(0, 'RIFF') && ascii(8, 'WEBP')) return 'image/webp';
+	if (ascii(0, '%PDF-')) return 'application/pdf';
+	return null;
+}
+
+/**
+ * Formats sharp re-encodes to drop metadata. GIF carries no EXIF and PDF cannot
+ * be processed this way, so both are stored as received.
+ */
+export const STRIPPABLE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
