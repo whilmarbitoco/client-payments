@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import { enhanceFeedback } from '$lib/utils/enhance';
 	let { form } = $props();
 </script>
 
-<svelte:head><title>Sign in — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('Sign in')}</title></svelte:head>
 
 <h1 class="text-lg font-semibold text-gray-900">Sign in</h1>
 <p class="mt-1 text-sm text-gray-500">Welcome back.</p>

@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import ProjectForm from '$lib/components/ProjectForm.svelte';
 
 	let { data, form } = $props();
 </script>
 
-<svelte:head><title>New project — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('New project')}</title></svelte:head>
 
 <div class="mx-auto max-w-4xl">
 	<nav class="text-sm text-gray-500" aria-label="Breadcrumb">

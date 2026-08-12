@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import Badge from '$lib/components/Badge.svelte';
 	import ClientForm from '$lib/components/ClientForm.svelte';
 	import Modal from '$lib/components/Modal.svelte';
@@ -40,7 +41,7 @@
 	}
 </script>
 
-<svelte:head><title>{client.name} — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor(client.name)}</title></svelte:head>
 
 <div class="flex flex-wrap items-start justify-between gap-4">
 	<div>

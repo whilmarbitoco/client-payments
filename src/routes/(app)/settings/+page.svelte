@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import SectionCard from '$lib/components/SectionCard.svelte';
 
 	let { data } = $props();
 </script>
 
-<svelte:head><title>Settings — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('Settings')}</title></svelte:head>
 
 <h1 class="text-[1.75rem] leading-tight font-semibold text-gray-900">Settings</h1>
 <p class="mt-1 text-sm text-gray-500">Your account and how this workspace is configured.</p>

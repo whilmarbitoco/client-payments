@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import ClientForm from '$lib/components/ClientForm.svelte';
 	import type { PageData } from './$types';
 
@@ -14,7 +15,7 @@
 	});
 </script>
 
-<svelte:head><title>Edit client — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('Edit client')}</title></svelte:head>
 
 <div class="mx-auto max-w-2xl">
 	<div class="flex items-center justify-between gap-3">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import Badge from '$lib/components/Badge.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import SectionCard from '$lib/components/SectionCard.svelte';
@@ -17,7 +18,7 @@
 	const d = $derived(data.dashboard);
 </script>
 
-<svelte:head><title>Dashboard — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('Dashboard')}</title></svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
 	<div>

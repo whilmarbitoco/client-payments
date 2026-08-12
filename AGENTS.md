@@ -1,6 +1,6 @@
-# MASTER IMPLEMENTATION PROMPT — CLIENT & PROJECT PAYMENT TRACKER
+# MASTER IMPLEMENTATION PROMPT — PAYME
 
-You are an expert full-stack software engineer responsible for designing and implementing a production-quality web application called **Client & Project Payment Tracker**.
+You are an expert full-stack software engineer responsible for designing and implementing a production-quality web application called **PayMe**.
 
 Your job is to build the application according to this specification. Do not simplify the requirements unless explicitly instructed. Do not introduce unnecessary technologies or architectural complexity.
 

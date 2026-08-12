@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import ClientForm from '$lib/components/ClientForm.svelte';
 </script>
 
-<svelte:head><title>New client — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('New client')}</title></svelte:head>
 
 <div class="mx-auto max-w-2xl">
 	<div class="flex items-center justify-between gap-3">

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Badge from '$lib/components/Badge.svelte';
 	import { derivedPaymentStatusMeta } from '$lib/utils/labels';
-	import { formatMoney, formatPercent } from '$lib/utils/money';
+	import { formatBps, formatMoney, formatPercent } from '$lib/utils/money';
 	import type { AdjustmentLine } from '$lib/server/finance';
 	import type { PaymentStatus } from '$lib/types';
 
@@ -25,6 +25,15 @@
 	const collected = $derived(Math.min(100, Math.max(0, financials.paymentPercentage)));
 </script>
 
+{#snippet basis(line: AdjustmentLine)}
+	{#if line.calcType === 'PERCENTAGE' && line.valueBps !== null}
+		<span class="mt-0.5 block text-xs text-gray-500">
+			<span class="num">{formatBps(line.valueBps)}</span> of
+			<span class="num">{formatMoney(line.baseCents)}</span>
+		</span>
+	{/if}
+{/snippet}
+
 <!--
 	Set as an accounting statement: labels left, leader dots, figures right in
 	tabular monospace, a rule closing the cost column and a double rule under the
@@ -40,7 +49,10 @@
 
 		{#each charges as line}
 			<div class="mt-1.5 flex items-baseline">
-				<dt class="text-gray-600">{line.label}</dt>
+				<dt class="text-gray-600">
+					{line.label}
+					{@render basis(line)}
+				</dt>
 				<span class="leader" aria-hidden="true"></span>
 				<dd class="num text-gray-900">+{formatMoney(line.magnitudeCents)}</dd>
 			</div>
@@ -48,7 +60,10 @@
 
 		{#each discounts as line}
 			<div class="mt-1.5 flex items-baseline">
-				<dt class="text-gray-600">{line.label}</dt>
+				<dt class="text-gray-600">
+					{line.label}
+					{@render basis(line)}
+				</dt>
 				<span class="leader" aria-hidden="true"></span>
 				<dd class="num text-green-700">−{formatMoney(line.magnitudeCents)}</dd>
 			</div>

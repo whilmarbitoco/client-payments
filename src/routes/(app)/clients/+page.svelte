@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import Badge from '$lib/components/Badge.svelte';
@@ -39,7 +40,7 @@
 	}
 </script>
 
-<svelte:head><title>Clients — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('Clients')}</title></svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
 	<div>

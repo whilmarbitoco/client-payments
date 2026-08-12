@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/app';
 	import { page } from '$app/state';
 	import Toast from '$lib/components/Toast.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
@@ -34,7 +35,7 @@
 	}
 </script>
 
-<svelte:head><title>Payment Tracker</title></svelte:head>
+<svelte:head><title>{APP_NAME}</title></svelte:head>
 
 {#snippet icon(path: string)}
 	<svg
@@ -72,7 +73,7 @@
 				>
 					₱
 				</span>
-				<span class="text-sm font-semibold tracking-tight text-gray-900">Payment Tracker</span>
+				<span class="text-sm font-semibold tracking-tight text-gray-900">{APP_NAME}</span>
 			</a>
 		</div>
 
@@ -131,7 +132,7 @@
 					>
 						₱
 					</span>
-					<span class="text-sm font-semibold tracking-tight text-gray-900">Payment Tracker</span>
+					<span class="text-sm font-semibold tracking-tight text-gray-900">{APP_NAME}</span>
 				</a>
 				<form method="POST" action="/signout">
 					<button

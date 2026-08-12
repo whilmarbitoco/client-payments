@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/app';
 	let { children } = $props();
 </script>
 
@@ -12,7 +13,7 @@
 				₱
 			</span>
 			<span class="text-[0.9375rem] font-semibold tracking-tight text-gray-900">
-				Payment Tracker
+				{APP_NAME}
 			</span>
 		</div>
 

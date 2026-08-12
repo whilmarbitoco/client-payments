@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import Badge from '$lib/components/Badge.svelte';
@@ -34,7 +35,7 @@
 	const fieldClass = 'field';
 </script>
 
-<svelte:head><title>Payments — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor('Payments')}</title></svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
 	<div>

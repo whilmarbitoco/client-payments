@@ -12,6 +12,7 @@ export interface ItemLike {
 }
 
 export interface AdjustmentLike {
+	id?: string;
 	label?: string;
 	type: AdjustmentType;
 	calcType: AdjustmentCalcType;
@@ -27,12 +28,23 @@ export interface PaymentLike {
 }
 
 export interface AdjustmentLine {
+	/** Present when the line came from a stored row, so the UI can link to it. */
+	id: string | null;
 	label: string;
 	type: AdjustmentType;
 	calcType: AdjustmentCalcType;
 	magnitudeCents: number;
 	signedCents: number;
 	isDiscount: boolean;
+	/** The rate as entered, in basis points. Null for fixed-amount adjustments. */
+	valueBps: number | null;
+	/**
+	 * What the percentage was applied to. Percentages always run against the
+	 * subtotal, never a running total, so a 15% discount on a 45,000 subtotal is
+	 * 6,750 no matter what charges sit above it. The UI shows this so a reader
+	 * does not have to assume which base was used.
+	 */
+	baseCents: number;
 }
 
 export interface ProjectFinancials {
@@ -113,12 +125,15 @@ export function calculateProjectFinancials(
 			totalCents += magnitude;
 		}
 		lines.push({
+			id: adj.id ?? null,
 			label: adj.label || adj.type,
 			type: adj.type,
 			calcType: adj.calcType,
 			magnitudeCents: magnitude,
 			signedCents: signed,
-			isDiscount
+			isDiscount,
+			valueBps: adj.calcType === 'PERCENTAGE' ? adj.valueBps : null,
+			baseCents: subtotalCents
 		});
 	}
 

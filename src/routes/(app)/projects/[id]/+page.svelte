@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { titleFor } from '$lib/app';
 	import Badge from '$lib/components/Badge.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import FinancialSummary from '$lib/components/FinancialSummary.svelte';
@@ -81,7 +82,7 @@
 	];
 </script>
 
-<svelte:head><title>{project.name} — Payment Tracker</title></svelte:head>
+<svelte:head><title>{titleFor(project.name)}</title></svelte:head>
 
 <nav class="text-xs text-gray-500" aria-label="Breadcrumb">
 	<a href="/projects" class="hover:text-gray-900">Projects</a>
@@ -236,27 +237,43 @@
 			{#if data.adjustments.length === 0}
 				<EmptyState title="No adjustments." description="The total is the same as the subtotal." />
 			{:else}
+				<!--
+					Driven by the computed lines rather than the raw rows, so the sign and
+					the percentage base come from the same place the financial summary
+					reads and the two can never disagree.
+				-->
 				<ul class="divide-y divide-gray-100">
-					{#each data.adjustments as adjustment}
-						<li class="group flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-							<div>
-								<p class="text-sm font-medium text-gray-900">{adjustment.label}</p>
+					{#each project.financials.adjustments as line}
+						{@const row = data.adjustments.find((a) => a.id === line.id)}
+						<li class="group flex items-start justify-between gap-3 px-4 py-3">
+							<div class="min-w-0">
+								<p class="text-sm font-medium text-gray-900">{line.label}</p>
 								<p class="mt-0.5 text-xs text-gray-500">
-									{adjustmentTypeLabel(adjustment.type)} ·
-									<span class="num">
-										{adjustment.calcType === 'PERCENTAGE'
-											? formatBps(adjustment.valueBps ?? 0)
-											: formatMoney(adjustment.amountCents ?? 0)}
-									</span>
+									{adjustmentTypeLabel(line.type)}
+									{#if line.calcType === 'PERCENTAGE' && line.valueBps !== null}
+										· <span class="num">{formatBps(line.valueBps)}</span> of
+										<span class="num">{formatMoney(line.baseCents)}</span>
+									{/if}
 								</p>
 							</div>
-							<button
-								type="button"
-								class="text-xs font-medium text-gray-500 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100 pointer-fine:opacity-0"
-								onclick={() => (adjustmentModal = { open: true, row: adjustment })}
-							>
-								Edit
-							</button>
+							<div class="flex shrink-0 items-center gap-3">
+								<p
+									class={`num text-sm font-medium ${
+										line.isDiscount ? 'text-green-700' : 'text-gray-900'
+									}`}
+								>
+									{line.isDiscount ? '−' : '+'}{formatMoney(line.magnitudeCents)}
+								</p>
+								{#if row}
+									<button
+										type="button"
+										class="text-xs font-medium text-gray-500 transition-opacity group-hover:opacity-100 hover:text-blue-700 focus-visible:opacity-100 pointer-fine:opacity-0"
+										onclick={() => (adjustmentModal = { open: true, row })}
+									>
+										Edit
+									</button>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ul>

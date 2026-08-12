@@ -149,3 +149,69 @@ describe('calculatePaymentStatus', () => {
 		expect(calculatePaymentStatus(1_000, 1_200)).toBe('OVERPAID');
 	});
 });
+
+describe('percentage base', () => {
+	/**
+	 * The summary and the adjustments card both now print "15.00% of X", so the
+	 * rule that X is the subtotal — not the charge-inflated running total — is a
+	 * claim the UI makes to the client and has to stay true.
+	 */
+	it('applies percentages to the subtotal, not to a running total', () => {
+		const result = calculateProjectFinancials(
+			[{ quantity: 1, unitPriceCents: 2_900_000 }],
+			[
+				{
+					label: 'Rush fee',
+					type: 'RUSH_FEE',
+					calcType: 'PERCENTAGE',
+					valueBps: 1000,
+					amountCents: null,
+					sortOrder: 0
+				},
+				{
+					label: 'Discount',
+					type: 'DISCOUNT',
+					calcType: 'PERCENTAGE',
+					valueBps: 1500,
+					amountCents: null,
+					sortOrder: 1
+				}
+			],
+			[]
+		);
+
+		const [rush, discount] = result.adjustments;
+
+		// 10% and 15% of 29,000 — the discount ignores the rush fee above it.
+		expect(rush.magnitudeCents).toBe(290_000);
+		expect(discount.magnitudeCents).toBe(435_000);
+		expect(discount.magnitudeCents).not.toBe(Math.round(3_190_000 * 0.15));
+
+		// Both report the base they were measured against.
+		expect(rush.baseCents).toBe(2_900_000);
+		expect(discount.baseCents).toBe(2_900_000);
+		expect(discount.valueBps).toBe(1500);
+
+		expect(result.totalCents).toBe(2_900_000 + 290_000 - 435_000);
+	});
+
+	it('leaves valueBps null on fixed adjustments so the UI shows no rate', () => {
+		const result = calculateProjectFinancials(
+			[{ quantity: 1, unitPriceCents: 100_000 }],
+			[
+				{
+					label: 'Setup',
+					type: 'SURCHARGE',
+					calcType: 'FIXED',
+					valueBps: null,
+					amountCents: 25_000,
+					sortOrder: 0
+				}
+			],
+			[]
+		);
+
+		expect(result.adjustments[0].valueBps).toBeNull();
+		expect(result.adjustments[0].magnitudeCents).toBe(25_000);
+	});
+});

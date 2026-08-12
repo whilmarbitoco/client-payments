@@ -1,4 +1,4 @@
-# Client & Project Payment Tracker
+# PayMe
 
 Track what was agreed, what was paid, what remains, what was delivered, and what happened
 throughout a project — then share a read-only summary with the client.
