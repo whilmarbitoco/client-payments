@@ -16,6 +16,8 @@ function createAuth() {
 		emailAndPassword: { enabled: true },
 		account: {
 			accountLinking: {
+				enabled: true,
+				disableImplicitLinking: false,
 				trustedProviders: ['google']
 			}
 		},
