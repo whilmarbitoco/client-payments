@@ -1,38 +1,21 @@
 <script lang="ts">
 	import { titleFor } from '$lib/app';
-	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Badge from '$lib/components/Badge.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import FilterBar from '$lib/components/FilterBar.svelte';
 	import StatCard from '$lib/components/StatCard.svelte';
 	import { PAYMENT_METHODS, PAYMENT_TYPES } from '$lib/types';
 	import { paymentMethodLabel, paymentStatusMeta, paymentTypeLabel } from '$lib/utils/labels';
 	import { formatDate } from '$lib/utils/dates';
 	import { formatMoney } from '$lib/utils/money';
+	import { buildQueryUrl } from '$lib/utils/query';
 
 	let { data } = $props();
 
 	// Seeded from the URL on first render, then kept in sync as the user navigates.
-	let filters = $state(untrack(() => ({ ...data.filters })));
-	$effect(() => {
-		filters = { ...data.filters };
-	});
-
-	function buildUrl(overrides: Record<string, string> = {}): string {
-		const merged = { ...filters, ...overrides };
-		const params = new URLSearchParams();
-		for (const [key, value] of Object.entries(merged)) {
-			if (value) params.set(key, value);
-		}
-		const query = params.toString();
-		return `/payments${query ? `?${query}` : ''}`;
-	}
-
-	function apply(overrides: Record<string, string> = {}): void {
-		goto(buildUrl({ page: '', ...overrides }), { keepFocus: true, noScroll: true });
-	}
-
-	const fieldClass = 'field';
+	const buildUrl = (overrides: Record<string, string> = {}) =>
+		buildQueryUrl('/payments', page.url.searchParams, overrides);
 </script>
 
 <svelte:head><title>{titleFor('Payments')}</title></svelte:head>
@@ -53,88 +36,44 @@
 	<StatCard label="Net collected" value={formatMoney(data.totals.netCents)} />
 </div>
 
-<form
-	class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-	onsubmit={(e) => {
-		e.preventDefault();
-		apply();
-	}}
->
-	<div class="lg:col-span-2">
-		<label for="payment-search" class="sr-only">Search payments</label>
-		<input
-			id="payment-search"
-			type="search"
-			bind:value={filters.q}
-			placeholder="Search reference, payer, project…"
-			class={fieldClass}
-		/>
-	</div>
-
-	<div>
-		<label for="filter-project" class="sr-only">Project</label>
-		<select
-			id="filter-project"
-			bind:value={filters.project}
-			onchange={() => apply()}
-			class={fieldClass}
-		>
-			<option value="">All projects</option>
-			{#each data.projects as project}
-				<option value={project.id}>{project.clientName} — {project.name}</option>
-			{/each}
-		</select>
-	</div>
-
-	<div>
-		<label for="filter-method" class="sr-only">Method</label>
-		<select
-			id="filter-method"
-			bind:value={filters.method}
-			onchange={() => apply()}
-			class={fieldClass}
-		>
-			<option value="">Any method</option>
-			{#each PAYMENT_METHODS as method}
-				<option value={method}>{paymentMethodLabel(method)}</option>
-			{/each}
-		</select>
-	</div>
-
-	<div>
-		<label for="filter-type" class="sr-only">Type</label>
-		<select id="filter-type" bind:value={filters.type} onchange={() => apply()} class={fieldClass}>
-			<option value="">Any type</option>
-			{#each PAYMENT_TYPES as type}
-				<option value={type}>{paymentTypeLabel(type)}</option>
-			{/each}
-		</select>
-	</div>
-
-	<div>
-		<label for="filter-from" class="block text-xs font-medium text-gray-500">From</label>
-		<input id="filter-from" type="date" bind:value={filters.from} class={fieldClass} />
-	</div>
-	<div>
-		<label for="filter-to" class="block text-xs font-medium text-gray-500">To</label>
-		<input id="filter-to" type="date" bind:value={filters.to} class={fieldClass} />
-	</div>
-	<div class="flex gap-2">
-		<div class="flex-1">
-			<label for="filter-min" class="block text-xs font-medium text-gray-500">Min ₱</label>
-			<input id="filter-min" inputmode="decimal" bind:value={filters.min} class={fieldClass} />
-		</div>
-		<div class="flex-1">
-			<label for="filter-max" class="block text-xs font-medium text-gray-500">Max ₱</label>
-			<input id="filter-max" inputmode="decimal" bind:value={filters.max} class={fieldClass} />
-		</div>
-	</div>
-
-	<div class="flex items-end gap-2">
-		<button type="submit" class="btn-primary btn-lg"> Apply </button>
-		<a href="/payments" class="btn-quiet btn-lg"> Clear </a>
-	</div>
-</form>
+<div class="mt-6">
+	<FilterBar
+		action="/payments"
+		values={data.filters}
+		search={{ label: 'Search payments', placeholder: 'Search reference, payer, project…' }}
+		fields={[
+			{
+				kind: 'select',
+				key: 'project',
+				label: 'Project',
+				anyLabel: 'All projects',
+				options: data.projects.map((project) => ({
+					value: project.id,
+					label: `${project.clientName} — ${project.name}`
+				}))
+			},
+			{
+				kind: 'select',
+				key: 'method',
+				label: 'Method',
+				anyLabel: 'Any method',
+				options: PAYMENT_METHODS.map((method) => ({
+					value: method,
+					label: paymentMethodLabel(method)
+				}))
+			},
+			{
+				kind: 'select',
+				key: 'type',
+				label: 'Type',
+				anyLabel: 'Any type',
+				options: PAYMENT_TYPES.map((type) => ({ value: type, label: paymentTypeLabel(type) }))
+			},
+			{ kind: 'range', keys: ['from', 'to'], label: 'Date', input: 'date' },
+			{ kind: 'range', keys: ['min', 'max'], label: 'Amount', input: 'amount' }
+		]}
+	/>
+</div>
 
 <div class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 	{#if data.rows.length === 0}

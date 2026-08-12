@@ -11,7 +11,7 @@ export const load: PageServerLoad = async (event) => {
 		statusParam === 'ACTIVE' || statusParam === 'ARCHIVED' ? statusParam : undefined;
 
 	const clients = await listClients(user.id, { search, status });
-	return { clients, search, status: status ?? null };
+	return { clients, filters: { q: search, status: status ?? '' } };
 };
 
 export const actions: Actions = {};

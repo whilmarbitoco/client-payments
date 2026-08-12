@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { titleFor } from '$lib/app';
-	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Badge from '$lib/components/Badge.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import FilterBar from '$lib/components/FilterBar.svelte';
 	import { DELIVERY_STATUSES, PAYMENT_STATUSES, PROJECT_STATUSES } from '$lib/types';
 	import {
 		collectionNote,
@@ -13,30 +13,12 @@
 	} from '$lib/utils/labels';
 	import { formatDate } from '$lib/utils/dates';
 	import { formatMoney } from '$lib/utils/money';
+	import { buildQueryUrl } from '$lib/utils/query';
 
 	let { data } = $props();
 
-	// Seeded from the URL on first render, then kept in sync as the user navigates.
-	let filters = $state(untrack(() => ({ ...data.filters })));
-	$effect(() => {
-		filters = { ...data.filters };
-	});
-
-	function buildUrl(overrides: Record<string, string> = {}): string {
-		const merged = { ...filters, ...overrides };
-		const params = new URLSearchParams();
-		for (const [key, value] of Object.entries(merged)) {
-			if (value) params.set(key, value);
-		}
-		const query = params.toString();
-		return `/projects${query ? `?${query}` : ''}`;
-	}
-
-	function apply(overrides: Record<string, string> = {}): void {
-		goto(buildUrl({ page: '', ...overrides }), { keepFocus: true, noScroll: true });
-	}
-
-	const selectClass = 'field';
+	const buildUrl = (overrides: Record<string, string> = {}) =>
+		buildQueryUrl('/projects', page.url.searchParams, overrides);
 </script>
 
 <svelte:head><title>{titleFor('Projects')}</title></svelte:head>
@@ -52,78 +34,52 @@
 	<a href="/projects/new" class="btn-primary btn-lg"> New project </a>
 </div>
 
-<form
-	class="mt-6 flex flex-wrap gap-3"
-	onsubmit={(e) => {
-		e.preventDefault();
-		apply();
-	}}
->
-	<div class="min-w-48 flex-1">
-		<label for="project-search" class="sr-only">Search projects</label>
-		<input
-			id="project-search"
-			type="search"
-			bind:value={filters.q}
-			placeholder="Search projects…"
-			class="field w-full"
-		/>
-	</div>
-
-	<label class="sr-only" for="filter-client">Client</label>
-	<select
-		id="filter-client"
-		bind:value={filters.client}
-		onchange={() => apply()}
-		class={selectClass}
-	>
-		<option value="">All clients</option>
-		{#each data.clients as client}
-			<option value={client.id}>{client.name}</option>
-		{/each}
-	</select>
-
-	<label class="sr-only" for="filter-status">Project status</label>
-	<select
-		id="filter-status"
-		bind:value={filters.status}
-		onchange={() => apply()}
-		class={selectClass}
-	>
-		<option value="">Any status</option>
-		{#each PROJECT_STATUSES as status}
-			<option value={status}>{projectStatusMeta(status).label}</option>
-		{/each}
-	</select>
-
-	<label class="sr-only" for="filter-delivery">Delivery status</label>
-	<select
-		id="filter-delivery"
-		bind:value={filters.delivery}
-		onchange={() => apply()}
-		class={selectClass}
-	>
-		<option value="">Any delivery</option>
-		{#each DELIVERY_STATUSES as status}
-			<option value={status}>{deliveryStatusMeta(status).label}</option>
-		{/each}
-	</select>
-
-	<label class="sr-only" for="filter-payment">Payment status</label>
-	<select
-		id="filter-payment"
-		bind:value={filters.payment}
-		onchange={() => apply()}
-		class={selectClass}
-	>
-		<option value="">Any payment</option>
-		{#each PAYMENT_STATUSES as status}
-			<option value={status}>{derivedPaymentStatusMeta(status).label}</option>
-		{/each}
-	</select>
-
-	<button type="submit" class="btn-quiet btn-lg"> Search </button>
-</form>
+<div class="mt-6">
+	<FilterBar
+		action="/projects"
+		values={data.filters}
+		search={{ label: 'Search projects', placeholder: 'Search projects…' }}
+		fields={[
+			{
+				kind: 'select',
+				key: 'client',
+				label: 'Client',
+				anyLabel: 'All clients',
+				options: data.clients.map((client) => ({ value: client.id, label: client.name }))
+			},
+			{
+				kind: 'select',
+				key: 'status',
+				label: 'Status',
+				anyLabel: 'Any status',
+				options: PROJECT_STATUSES.map((status) => ({
+					value: status,
+					label: projectStatusMeta(status).label
+				}))
+			},
+			{
+				kind: 'select',
+				key: 'delivery',
+				label: 'Delivery',
+				anyLabel: 'Any delivery',
+				options: DELIVERY_STATUSES.map((status) => ({
+					value: status,
+					label: deliveryStatusMeta(status).label
+				}))
+			},
+			{
+				kind: 'select',
+				key: 'payment',
+				label: 'Payment',
+				anyLabel: 'Any payment',
+				options: PAYMENT_STATUSES.map((status) => ({
+					value: status,
+					label: derivedPaymentStatusMeta(status).label
+				}))
+			}
+		]}
+	/>
+</div>
 
 <div class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 	{#if data.projects.length === 0}

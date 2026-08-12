@@ -1,43 +1,16 @@
 <script lang="ts">
 	import { titleFor } from '$lib/app';
-	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import Badge from '$lib/components/Badge.svelte';
 	import ClientForm from '$lib/components/ClientForm.svelte';
+	import FilterBar from '$lib/components/FilterBar.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { clientStatusMeta } from '$lib/utils/labels';
 	import { formatMoney } from '$lib/utils/money';
-	import type { ClientStatus } from '$lib/types';
+	import { CLIENT_STATUSES } from '$lib/types';
 
 	let { data } = $props();
 
 	let showNewClient = $state(false);
-
-	const statuses: { value: ClientStatus | ''; label: string }[] = [
-		{ value: '', label: 'All statuses' },
-		{ value: 'ACTIVE', label: 'Active' },
-		{ value: 'ARCHIVED', label: 'Archived' }
-	];
-
-	function applyQuery(): void {
-		const params = new URLSearchParams();
-		const search = page.url.searchParams.get('q');
-		if (search) params.set('q', search);
-		const status = page.url.searchParams.get('status');
-		if (status) params.set('status', status);
-		goto(`/clients${params.toString() ? `?${params.toString()}` : ''}`, {
-			keepFocus: true,
-			noScroll: true
-		});
-	}
-
-	function applyStatus(value: string): void {
-		const params = new URLSearchParams();
-		const search = page.url.searchParams.get('q');
-		if (search) params.set('q', search);
-		if (value) params.set('status', value);
-		goto(`/clients${params.toString() ? `?${params.toString()}` : ''}`);
-	}
 </script>
 
 <svelte:head><title>{titleFor('Clients')}</title></svelte:head>
@@ -59,29 +32,24 @@
 	</a>
 </div>
 
-<div class="mt-6 flex flex-col gap-3 sm:flex-row">
-	<form method="GET" action="/clients" class="flex-1">
-		<label for="client-search" class="sr-only">Search clients</label>
-		<input
-			id="client-search"
-			name="q"
-			type="search"
-			value={data.search}
-			placeholder="Search by name, company, or email…"
-			class="field w-full"
-		/>
-	</form>
-	<select
-		aria-label="Filter by status"
-		value={data.status ?? ''}
-		onchange={(e) => applyStatus(e.currentTarget.value)}
-		class="field"
-	>
-		{#each statuses as s}
-			<option value={s.value}>{s.label}</option>
-		{/each}
-	</select>
-	<button type="button" onclick={() => applyQuery()} class="btn-quiet btn-lg"> Search </button>
+<div class="mt-6">
+	<FilterBar
+		action="/clients"
+		values={data.filters}
+		search={{ label: 'Search clients', placeholder: 'Search by name, company, or email…' }}
+		fields={[
+			{
+				kind: 'select',
+				key: 'status',
+				label: 'Status',
+				anyLabel: 'All statuses',
+				options: CLIENT_STATUSES.map((status) => ({
+					value: status,
+					label: clientStatusMeta(status).label
+				}))
+			}
+		]}
+	/>
 </div>
 
 <div class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">

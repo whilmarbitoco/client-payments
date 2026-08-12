@@ -191,6 +191,15 @@
 		@apply block w-full rounded-md border-gray-300 bg-white text-sm text-gray-900 shadow-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500;
 	}
 
+	/*
+	 * `.field` is full-width, which is right inside a form column but wrong for a
+	 * control sitting in a toolbar row — a w-full flex item takes the whole line
+	 * and stacks. Use this for anything inline.
+	 */
+	.field-inline {
+		@apply inline-block w-auto rounded-md border-gray-300 bg-white text-sm text-gray-900 shadow-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500;
+	}
+
 	.card {
 		@apply rounded-lg border border-gray-200 bg-white;
 	}
