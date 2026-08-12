@@ -18,7 +18,23 @@ function createAuth() {
 			accountLinking: {
 				enabled: true,
 				disableImplicitLinking: false,
-				trustedProviders: ['google']
+				trustedProviders: ['google'],
+				/*
+				 * This app has no mailer, so no local account is ever email-verified
+				 * and Better Auth refuses to link one to Google — the check is
+				 * `requireLocalEmailVerified && !user.emailVerified`, which was the
+				 * clause producing `account_not_linked`. Turning it off is what makes
+				 * "Continue with Google" work for an account created with a password.
+				 *
+				 * Two things to know. The option is deprecated and disappears on the
+				 * next Better Auth minor, at which point the gate becomes
+				 * unconditional and this breaks again. And it re-opens what the gate
+				 * guards: someone who signs up with an address they do not own would
+				 * capture the real owner's Google sign-in into their account. The
+				 * durable fix is either real email verification or linking from an
+				 * authenticated session via `linkSocial`.
+				 */
+				requireLocalEmailVerified: false
 			}
 		},
 		...(googleClientId && googleClientSecret
