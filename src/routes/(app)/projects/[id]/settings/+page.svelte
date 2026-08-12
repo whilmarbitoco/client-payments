@@ -4,7 +4,6 @@
 	import SectionCard from '$lib/components/SectionCard.svelte';
 	import { confirmSubmit } from '$lib/utils/confirm-action';
 	import { enhanceFeedback } from '$lib/utils/enhance';
-	import { toast } from '$lib/stores/toast';
 
 	let { data, form } = $props();
 
@@ -18,19 +17,6 @@
 		actualCompletionDate: data.project.actualCompletionDate ?? '',
 		status: data.project.status
 	});
-
-	let copied = $state(false);
-
-	async function copyLink(url: string) {
-		try {
-			await navigator.clipboard.writeText(url);
-			copied = true;
-			toast('Public link copied.', 'success');
-			setTimeout(() => (copied = false), 2500);
-		} catch {
-			toast('Could not copy the link. Select it and copy manually.', 'error');
-		}
-	}
 
 	const statusActions = [
 		{ value: 'ACTIVE', label: 'Mark active' },
@@ -75,78 +61,6 @@
 					</form>
 				{/if}
 			{/each}
-		</div>
-	</SectionCard>
-
-	<SectionCard
-		title="Client link"
-		id="sharing"
-		description="A read-only page you can send to the client."
-	>
-		<div class="space-y-3 p-4">
-			{#if data.publicUrl}
-				<Badge label="Sharing is on" variant="green" size="sm" />
-				<div class="flex items-center gap-2">
-					<input
-						readonly
-						value={data.publicUrl}
-						aria-label="Public project link"
-						class="field num bg-gray-50 text-xs"
-					/>
-					<button type="button" class="btn-quiet" onclick={() => copyLink(data.publicUrl!)}>
-						{copied ? 'Copied' : 'Copy'}
-					</button>
-				</div>
-				<div class="flex flex-wrap gap-2">
-					<a href={data.publicUrl} target="_blank" rel="noopener" class="btn-quiet">
-						Open preview
-					</a>
-					<form
-						method="POST"
-						action="?/share"
-						use:confirmSubmit={{
-							title: 'Regenerate the link?',
-							message:
-								'The current link stops working straight away, and anyone using it will need the new one.',
-							confirmLabel: 'Regenerate link'
-						}}
-						use:enhanceFeedback={{ successMessage: 'Public link regenerated.' }}
-					>
-						<input type="hidden" name="mode" value="regenerate" />
-						<button type="submit" class="btn-quiet">Regenerate</button>
-					</form>
-					<form
-						method="POST"
-						action="?/share"
-						use:confirmSubmit={{
-							title: 'Turn off sharing?',
-							message: 'The client loses access to the project page straight away.',
-							confirmLabel: 'Turn off sharing'
-						}}
-						use:enhanceFeedback={{ successMessage: 'Public sharing turned off.' }}
-					>
-						<input type="hidden" name="mode" value="disable" />
-						<button type="submit" class="btn-danger">Turn off</button>
-					</form>
-				</div>
-			{:else}
-				<p class="text-sm text-gray-600">
-					Sharing is off. Nobody outside your account can see this project.
-				</p>
-				{#if data.project.status === 'DRAFT' || data.project.status === 'CANCELLED'}
-					<p class="text-xs text-amber-700">
-						Draft and cancelled projects are never shared. Mark the project active first.
-					</p>
-				{/if}
-				<form
-					method="POST"
-					action="?/share"
-					use:enhanceFeedback={{ successMessage: 'Public sharing turned on.' }}
-				>
-					<input type="hidden" name="mode" value="enable" />
-					<button type="submit" class="btn-primary">Turn on sharing</button>
-				</form>
-			{/if}
 		</div>
 	</SectionCard>
 

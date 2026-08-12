@@ -672,7 +672,7 @@ async function main() {
 	// ------------------------- 5. public sharing --------------------------
 	let token;
 	{
-		const res = await action(`${P}/settings?/share`, { mode: 'enable' });
+		const res = await action(`${P}?/share`, { mode: 'enable' });
 		check('share enable succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		eq('public sharing is enabled in the database', row?.public_enabled, true);
@@ -732,7 +732,7 @@ async function main() {
 
 	{
 		const oldToken = token;
-		const res = await action(`${P}/settings?/share`, { mode: 'regenerate' });
+		const res = await action(`${P}?/share`, { mode: 'regenerate' });
 		check('share regenerate succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		check('regenerate minted a different token', row?.public_token !== oldToken);
@@ -744,7 +744,7 @@ async function main() {
 	}
 
 	{
-		const res = await action(`${P}/settings?/share`, { mode: 'disable' });
+		const res = await action(`${P}?/share`, { mode: 'disable' });
 		check('share disable succeeds', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		eq('public sharing is disabled in the database', row?.public_enabled, false);
@@ -753,7 +753,7 @@ async function main() {
 	}
 
 	{
-		const res = await action(`${P}/settings?/share`, { mode: 'bogus' });
+		const res = await action(`${P}?/share`, { mode: 'bogus' });
 		check('share rejects an unknown mode', isFailure(res, 400), describe(res));
 	}
 

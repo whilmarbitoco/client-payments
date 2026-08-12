@@ -143,7 +143,7 @@
 					</button>
 				</form>
 			</div>
-			<nav class="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Main">
+			<nav class="scrollbar-hidden flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Main">
 				{#each nav as item}
 					{@const active = isActive(item.href)}
 					<a

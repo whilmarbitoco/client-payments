@@ -35,120 +35,118 @@
 	}
 </script>
 
-<div class="grid gap-5 lg:grid-cols-3">
-	<div class="space-y-5 lg:col-span-2">
-		<SectionCard
-			title="Payments"
-			id="payments"
-			description="Every peso recorded against this project."
-		>
-			{#snippet actions()}
+<div class="space-y-5">
+	<SectionCard
+		title="Payments"
+		id="payments"
+		description="Every peso recorded against this project."
+	>
+		{#snippet actions()}
+			<button
+				type="button"
+				class="btn-quiet"
+				onclick={() => (paymentModal = { open: true, row: null })}
+			>
+				Record payment
+			</button>
+		{/snippet}
+
+		{#if data.payments.length === 0}
+			<EmptyState
+				title="No payments recorded yet."
+				description="Log the first payment you received."
+			>
 				<button
 					type="button"
-					class="btn-quiet"
+					class="btn-primary"
 					onclick={() => (paymentModal = { open: true, row: null })}
 				>
 					Record payment
 				</button>
-			{/snippet}
-
-			{#if data.payments.length === 0}
-				<EmptyState
-					title="No payments recorded yet."
-					description="Log the first payment you received."
-				>
-					<button
-						type="button"
-						class="btn-primary"
-						onclick={() => (paymentModal = { open: true, row: null })}
-					>
-						Record payment
-					</button>
-				</EmptyState>
-			{:else}
-				<ul class="divide-y divide-gray-100">
-					{#each data.payments as payment}
-						{@const record = paymentStatusMeta(payment.status)}
-						<li class="group px-4 py-3" class:opacity-55={payment.status === 'VOIDED'}>
-							<div class="flex flex-wrap items-start justify-between gap-3">
-								<div class="min-w-0">
-									<p class="flex items-baseline gap-2">
-										<span
-											class={`num text-base font-semibold ${
-												payment.type === 'REFUND' ? 'text-amber-700' : 'text-gray-900'
-											}`}
-										>
-											{payment.type === 'REFUND' ? '−' : ''}{formatMoney(payment.amountCents)}
-										</span>
-										<span class="text-xs text-gray-500">
-											{paymentTypeLabel(payment.type)} · {paymentMethodLabel(payment.method)}
-										</span>
-									</p>
-									<p class="mt-1 text-xs text-gray-500">
-										<span class="num">{formatDate(payment.paymentDate)}</span>
-										{#if payment.reference}
-											· Ref <span class="num">{payment.reference}</span>
-										{/if}
-										{#if payment.payerName}
-											· {payment.payerName}
-										{/if}
-									</p>
-									{#if payment.description}
-										<p class="mt-1 text-sm text-gray-600">{payment.description}</p>
-									{/if}
-									<div class="mt-2 flex flex-wrap items-center gap-2">
-										{#if payment.status === 'VOIDED'}
-											<Badge label={record.label} variant={record.variant} size="sm" />
-										{/if}
-										{#if payment.visiblePublicly}
-											<Badge label="Shared with client" variant="blue" size="sm" />
-										{/if}
-										{#if payment.proof}
-											<a
-												href={`/files/${payment.proof.id}`}
-												target="_blank"
-												rel="noopener"
-												class="text-xs font-medium text-blue-700 hover:text-blue-800"
-											>
-												View proof ({formatBytes(payment.proof.sizeBytes)})
-											</a>
-										{/if}
-									</div>
-								</div>
-
-								<div class="flex shrink-0 items-center gap-2">
-									<button
-										type="button"
-										class="btn-quiet"
-										onclick={() => (paymentModal = { open: true, row: payment })}
+			</EmptyState>
+		{:else}
+			<ul class="divide-y divide-gray-100">
+				{#each data.payments as payment}
+					{@const record = paymentStatusMeta(payment.status)}
+					<li class="group px-4 py-3" class:opacity-55={payment.status === 'VOIDED'}>
+						<div class="flex flex-wrap items-start justify-between gap-3">
+							<div class="min-w-0">
+								<p class="flex items-baseline gap-2">
+									<span
+										class={`num text-base font-semibold ${
+											payment.type === 'REFUND' ? 'text-amber-700' : 'text-gray-900'
+										}`}
 									>
-										Edit
-									</button>
-									{#if payment.status === 'ACTIVE'}
-										<form
-											method="POST"
-											action="/projects/{project.id}?/voidPayment"
-											use:confirmSubmit={{
-												title: 'Void this payment?',
-												message: `${formatMoney(payment.amountCents)} will stop counting toward the total paid. The record is kept for your audit trail.`,
-												confirmLabel: 'Void payment'
-											}}
-											use:enhanceFeedback={{ successMessage: 'Payment voided.' }}
+										{payment.type === 'REFUND' ? '−' : ''}{formatMoney(payment.amountCents)}
+									</span>
+									<span class="text-xs text-gray-500">
+										{paymentTypeLabel(payment.type)} · {paymentMethodLabel(payment.method)}
+									</span>
+								</p>
+								<p class="mt-1 text-xs text-gray-500">
+									<span class="num">{formatDate(payment.paymentDate)}</span>
+									{#if payment.reference}
+										· Ref <span class="num">{payment.reference}</span>
+									{/if}
+									{#if payment.payerName}
+										· {payment.payerName}
+									{/if}
+								</p>
+								{#if payment.description}
+									<p class="mt-1 text-sm text-gray-600">{payment.description}</p>
+								{/if}
+								<div class="mt-2 flex flex-wrap items-center gap-2">
+									{#if payment.status === 'VOIDED'}
+										<Badge label={record.label} variant={record.variant} size="sm" />
+									{/if}
+									{#if payment.visiblePublicly}
+										<Badge label="Shared with client" variant="blue" size="sm" />
+									{/if}
+									{#if payment.proof}
+										<a
+											href={`/files/${payment.proof.id}`}
+											target="_blank"
+											rel="noopener"
+											class="text-xs font-medium text-blue-700 hover:text-blue-800"
 										>
-											<input type="hidden" name="paymentId" value={payment.id} />
-											<button type="submit" class="btn-danger">Void</button>
-										</form>
+											View proof ({formatBytes(payment.proof.sizeBytes)})
+										</a>
 									{/if}
 								</div>
 							</div>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</SectionCard>
-	</div>
 
-	<div class="space-y-5">
+							<div class="flex shrink-0 items-center gap-2">
+								<button
+									type="button"
+									class="btn-quiet"
+									onclick={() => (paymentModal = { open: true, row: payment })}
+								>
+									Edit
+								</button>
+								{#if payment.status === 'ACTIVE'}
+									<form
+										method="POST"
+										action="/projects/{project.id}?/voidPayment"
+										use:confirmSubmit={{
+											title: 'Void this payment?',
+											message: `${formatMoney(payment.amountCents)} will stop counting toward the total paid. The record is kept for your audit trail.`,
+											confirmLabel: 'Void payment'
+										}}
+										use:enhanceFeedback={{ successMessage: 'Payment voided.' }}
+									>
+										<input type="hidden" name="paymentId" value={payment.id} />
+										<button type="submit" class="btn-danger">Void</button>
+									</form>
+								{/if}
+							</div>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</SectionCard>
+
+	<div class="grid gap-5 lg:grid-cols-2">
 		<SectionCard
 			title="Payment schedule"
 			description="Status comes from matching actual payments against the plan."

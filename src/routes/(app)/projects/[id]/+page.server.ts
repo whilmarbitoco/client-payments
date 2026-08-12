@@ -21,6 +21,7 @@ import {
 } from '$lib/server/milestones';
 import { recordPayment, updatePayment, voidPayment } from '$lib/server/payments';
 import { deleteProjectFile, uploadProjectFile } from '$lib/server/files';
+import { updatePublicSharing } from '$lib/server/projects';
 import { firstError } from '$lib/validation/common';
 import { formObject } from '$lib/validation/forms';
 import {
@@ -241,6 +242,17 @@ export const actions: Actions = {
 		return upload.ok
 			? { success: true }
 			: fail(400, { message: upload.message ?? 'Upload failed.' });
+	},
+
+	share: async (event) => {
+		const user = requireUser(event);
+		const data = formObject(await event.request.formData());
+		const mode = data.mode;
+		if (mode !== 'enable' && mode !== 'disable' && mode !== 'regenerate') {
+			return fail(400, { message: 'Unknown sharing action.' });
+		}
+		const result = await updatePublicSharing(user.id, event.params.id, mode);
+		return result ? { success: true } : fail(404, { message: NOT_FOUND });
 	},
 
 	deleteFile: async (event) => {

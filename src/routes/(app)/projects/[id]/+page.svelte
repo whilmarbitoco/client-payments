@@ -229,22 +229,6 @@
 			</div>
 		</SectionCard>
 
-		<SectionCard title="Client link">
-			<div class="flex items-center justify-between gap-3 p-4">
-				<Badge
-					label={data.publicUrl ? 'Sharing is on' : 'Sharing is off'}
-					variant={data.publicUrl ? 'green' : 'gray'}
-					size="sm"
-				/>
-				<a
-					href="/projects/{project.id}/settings#sharing"
-					class="text-xs font-medium text-blue-700 hover:text-blue-800"
-				>
-					Manage
-				</a>
-			</div>
-		</SectionCard>
-
 		<SectionCard title="Internal notes" description="Only you can see these.">
 			<div class="p-4 text-sm text-gray-700">
 				{#if project.notes}

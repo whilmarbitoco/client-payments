@@ -1,11 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { listClientOptions } from '$lib/server/clients';
-import {
-	deleteProject,
-	setProjectStatus,
-	updatePublicSharing,
-	updateProject
-} from '$lib/server/projects';
+import { deleteProject, setProjectStatus, updateProject } from '$lib/server/projects';
 import { requireUser } from '$lib/server/auth-helpers';
 import { setFlashMessage } from '$lib/server/flash';
 import { fieldErrors, firstError } from '$lib/validation/common';
@@ -46,17 +41,6 @@ export const actions: Actions = {
 		}
 		const ok = await setProjectStatus(user.id, event.params.id, status);
 		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
-	},
-
-	share: async (event) => {
-		const user = requireUser(event);
-		const data = formObject(await event.request.formData());
-		const mode = data.mode;
-		if (mode !== 'enable' && mode !== 'disable' && mode !== 'regenerate') {
-			return fail(400, { message: 'Unknown sharing action.' });
-		}
-		const result = await updatePublicSharing(user.id, event.params.id, mode);
-		return result ? { success: true } : fail(404, { message: NOT_FOUND });
 	},
 
 	deleteProject: async (event) => {

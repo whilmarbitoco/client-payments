@@ -225,6 +225,20 @@
 	}
 }
 
+/*
+ * For nav strips that scroll sideways on narrow screens. Deliberately not used
+ * on the data tables, where the scrollbar is the only hint that more columns
+ * exist off-screen.
+ */
+@utility scrollbar-hidden {
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
 @media print {
 	.no-print {
 		display: none !important;
