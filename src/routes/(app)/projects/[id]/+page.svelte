@@ -171,66 +171,6 @@
 				</ul>
 			{/if}
 		</SectionCard>
-	</div>
-
-	<div class="space-y-5 self-start lg:sticky lg:top-6">
-		<SectionCard title="Financial summary">
-			<FinancialSummary financials={project.financials} />
-			{#if collectionNote(project.collection)}
-				<p
-					class={`border-t border-gray-200 px-4 py-3 text-sm md:px-5 ${
-						project.collection.urgency === 'OVERDUE' ? 'text-red-700' : 'text-amber-700'
-					}`}
-				>
-					{collectionNote(project.collection)}
-					{#if project.collection.overdueAmountCents > 0}
-						· <span class="num">{formatMoney(project.collection.overdueAmountCents)}</span> past due
-					{/if}
-				</p>
-			{/if}
-		</SectionCard>
-
-		<SectionCard title="Progress & delivery">
-			<div class="space-y-4 p-4 md:p-5">
-				<ProgressBar
-					percent={project.progress.percent}
-					label="Milestones"
-					hint={project.progress.total > 0
-						? `${project.progress.completed} of ${project.progress.total} completed`
-						: 'Add milestones to track progress'}
-				/>
-				<dl class="space-y-2 text-sm">
-					<div class="flex items-baseline justify-between gap-4">
-						<dt class="text-gray-600">Start date</dt>
-						<dd class="num text-gray-900">{formatDate(project.startDate)}</dd>
-					</div>
-					<div class="flex items-baseline justify-between gap-4">
-						<dt class="text-gray-600">Agreed delivery</dt>
-						<dd class="num text-gray-900">{formatDate(project.agreedDeliveryDate)}</dd>
-					</div>
-					<div class="flex items-baseline justify-between gap-4">
-						<dt class="text-gray-600">Completed</dt>
-						<dd class="num text-gray-900">{formatDate(project.actualCompletionDate)}</dd>
-					</div>
-					{#if project.delivery.durationDays !== null}
-						<div class="flex items-baseline justify-between gap-4">
-							<dt class="text-gray-600">Planned duration</dt>
-							<dd class="text-gray-900">
-								<span class="num">{project.delivery.durationDays}</span> days
-							</dd>
-						</div>
-					{/if}
-					{#if project.delivery.elapsedDays !== null}
-						<div class="flex items-baseline justify-between gap-4">
-							<dt class="text-gray-600">Elapsed</dt>
-							<dd class="text-gray-900">
-								<span class="num">{project.delivery.elapsedDays}</span> days
-							</dd>
-						</div>
-					{/if}
-				</dl>
-			</div>
-		</SectionCard>
 
 		<SectionCard title="Internal notes" description="Only you can see these.">
 			{#snippet actions()}
@@ -322,6 +262,66 @@
 					{/each}
 				</ul>
 			{/if}
+		</SectionCard>
+	</div>
+
+	<div class="space-y-5 self-start lg:sticky lg:top-6">
+		<SectionCard title="Financial summary">
+			<FinancialSummary financials={project.financials} />
+			{#if collectionNote(project.collection)}
+				<p
+					class={`border-t border-gray-200 px-4 py-3 text-sm md:px-5 ${
+						project.collection.urgency === 'OVERDUE' ? 'text-red-700' : 'text-amber-700'
+					}`}
+				>
+					{collectionNote(project.collection)}
+					{#if project.collection.overdueAmountCents > 0}
+						· <span class="num">{formatMoney(project.collection.overdueAmountCents)}</span> past due
+					{/if}
+				</p>
+			{/if}
+		</SectionCard>
+
+		<SectionCard title="Progress & delivery">
+			<div class="space-y-4 p-4 md:p-5">
+				<ProgressBar
+					percent={project.progress.percent}
+					label="Milestones"
+					hint={project.progress.total > 0
+						? `${project.progress.completed} of ${project.progress.total} completed`
+						: 'Add milestones to track progress'}
+				/>
+				<dl class="space-y-2 text-sm">
+					<div class="flex items-baseline justify-between gap-4">
+						<dt class="text-gray-600">Start date</dt>
+						<dd class="num text-gray-900">{formatDate(project.startDate)}</dd>
+					</div>
+					<div class="flex items-baseline justify-between gap-4">
+						<dt class="text-gray-600">Agreed delivery</dt>
+						<dd class="num text-gray-900">{formatDate(project.agreedDeliveryDate)}</dd>
+					</div>
+					<div class="flex items-baseline justify-between gap-4">
+						<dt class="text-gray-600">Completed</dt>
+						<dd class="num text-gray-900">{formatDate(project.actualCompletionDate)}</dd>
+					</div>
+					{#if project.delivery.durationDays !== null}
+						<div class="flex items-baseline justify-between gap-4">
+							<dt class="text-gray-600">Planned duration</dt>
+							<dd class="text-gray-900">
+								<span class="num">{project.delivery.durationDays}</span> days
+							</dd>
+						</div>
+					{/if}
+					{#if project.delivery.elapsedDays !== null}
+						<div class="flex items-baseline justify-between gap-4">
+							<dt class="text-gray-600">Elapsed</dt>
+							<dd class="text-gray-900">
+								<span class="num">{project.delivery.elapsedDays}</span> days
+							</dd>
+						</div>
+					{/if}
+				</dl>
+			</div>
 		</SectionCard>
 	</div>
 </div>
