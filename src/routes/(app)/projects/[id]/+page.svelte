@@ -32,7 +32,7 @@
 	}
 </script>
 
-<div class="grid gap-5 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
 	<div class="space-y-5 lg:col-span-2">
 		<SectionCard title="Pricing" description="Line items make up the project subtotal.">
 			{#snippet actions()}
@@ -59,13 +59,15 @@
 					</button>
 				</EmptyState>
 			{:else}
-				<div class="overflow-x-auto">
+				<div class="relative overflow-x-auto">
 					<table class="min-w-full text-sm">
 						<thead>
 							<tr class="border-b border-gray-200">
 								<th scope="col" class="eyebrow px-4 py-2 text-left">Item</th>
 								<th scope="col" class="eyebrow px-4 py-2 text-right">Qty</th>
-								<th scope="col" class="eyebrow px-4 py-2 text-right">Unit price</th>
+								<th scope="col" class="eyebrow hidden px-4 py-2 text-right sm:table-cell"
+									>Unit price</th
+								>
 								<th scope="col" class="eyebrow px-4 py-2 text-right">Amount</th>
 								<th scope="col" class="px-4 py-2"><span class="sr-only">Actions</span></th>
 							</tr>
@@ -81,7 +83,7 @@
 										{/if}
 									</th>
 									<td class="num px-4 py-2.5 text-right text-gray-600">{item.quantity}</td>
-									<td class="num px-4 py-2.5 text-right text-gray-600">
+									<td class="num hidden px-4 py-2.5 text-right text-gray-600 sm:table-cell">
 										{formatMoney(item.unitPriceCents)}
 									</td>
 									<td class="num px-4 py-2.5 text-right font-medium text-gray-900">
@@ -370,7 +372,7 @@
 					class="field"
 				/>
 			</div>
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label for="item-quantity" class="mb-1 block text-sm font-medium text-gray-700">
 						Quantity
@@ -466,7 +468,7 @@
 					class="field"
 				/>
 			</div>
-			<div class="grid gap-4 sm:grid-cols-3">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				<div>
 					<label for="adj-type" class="mb-1 block text-sm font-medium text-gray-700">Type</label>
 					<select

@@ -47,7 +47,7 @@
 	let visiblePublicly = $state(untrack(() => initial?.visiblePublicly ?? false));
 
 	const inputClass = 'field';
-	const checkboxClass = 'h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500';
+	const checkboxClass = 'h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500';
 </script>
 
 <form
@@ -61,7 +61,7 @@
 		<input type="hidden" name="paymentId" value={initial.id} />
 	{/if}
 
-	<div class="grid gap-4 sm:grid-cols-2">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 		<div>
 			<label for={`${uid}-paymentDate`} class="block text-sm font-medium text-gray-700">
 				Payment date <span class="text-red-500">*</span>
@@ -92,7 +92,7 @@
 		</div>
 	</div>
 
-	<div class="grid gap-4 sm:grid-cols-2">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 		<div>
 			<label for={`${uid}-method`} class="block text-sm font-medium text-gray-700">Method</label>
 			<select
@@ -125,7 +125,7 @@
 		</div>
 	</div>
 
-	<div class="grid gap-4 sm:grid-cols-2">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 		<div>
 			<label for={`${uid}-reference`} class="block text-sm font-medium text-gray-700">
 				Reference number
@@ -209,7 +209,7 @@
 			Nothing here appears on the public page unless you turn it on.
 		</p>
 		<div class="mt-3 space-y-2">
-			<label class="flex items-center gap-2 text-sm text-gray-700">
+			<label class="flex min-h-8 items-center gap-2 text-sm text-gray-700">
 				<input
 					type="checkbox"
 					name="visiblePublicly"
@@ -219,7 +219,7 @@
 				Show this payment on the public project page
 			</label>
 			<div class="ml-6 space-y-2" class:opacity-50={!visiblePublicly}>
-				<label class="flex items-center gap-2 text-sm text-gray-700">
+				<label class="flex min-h-8 items-center gap-2 text-sm text-gray-700">
 					<input
 						type="checkbox"
 						name="showPayer"
@@ -229,7 +229,7 @@
 					/>
 					Show who paid
 				</label>
-				<label class="flex items-center gap-2 text-sm text-gray-700">
+				<label class="flex min-h-8 items-center gap-2 text-sm text-gray-700">
 					<input
 						type="checkbox"
 						name="showReference"
@@ -239,7 +239,7 @@
 					/>
 					Show the reference number
 				</label>
-				<label class="flex items-center gap-2 text-sm text-gray-700">
+				<label class="flex min-h-8 items-center gap-2 text-sm text-gray-700">
 					<input
 						type="checkbox"
 						name="showProof"

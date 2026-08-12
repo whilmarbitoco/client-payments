@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     restart: always
     ports:
       - 5432:5432
@@ -8,6 +8,10 @@ services:
       POSTGRES_USER: root
       POSTGRES_PASSWORD: mysecretpassword
       POSTGRES_DB: local
+      # Postgres 18 nests the cluster under a version directory. Naming it
+      # explicitly keeps the data inside the volume instead of the container's
+      # writable layer, where a `compose up` recreate would throw it away.
+      PGDATA: /var/lib/postgresql/data/18/docker
     volumes:
       - pgdata:/var/lib/postgresql/data
 

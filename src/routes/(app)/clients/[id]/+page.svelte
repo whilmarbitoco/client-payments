@@ -118,7 +118,7 @@
 	</div>
 </div>
 
-<div class="mt-6 grid gap-6 lg:grid-cols-3">
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<div class="lg:col-span-2">
 		<div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
 			<div class="border-b border-gray-200 px-4 py-3">
@@ -141,7 +141,7 @@
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<a
 									href="/projects/{project.id}"
-									class="font-medium text-gray-900 hover:text-blue-600"
+									class="tap font-medium text-gray-900 hover:text-blue-600"
 								>
 									{project.name}
 								</a>
@@ -190,7 +190,7 @@
 				<div class="flex justify-between gap-3">
 					<dt class="text-gray-500">Email</dt>
 					<dd class="min-w-0 text-right break-words text-gray-900">
-						{#if client.email}<a href="mailto:{client.email}" class="hover:text-blue-600"
+						{#if client.email}<a href="mailto:{client.email}" class="tap hover:text-blue-600"
 								>{client.email}</a
 							>{:else}—{/if}
 					</dd>

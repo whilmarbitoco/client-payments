@@ -125,7 +125,7 @@
 		<!-- Mobile: brand bar with a scrollable nav rail. -->
 		<header class="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur md:hidden">
 			<div class="flex h-14 items-center justify-between px-4">
-				<a href="/dashboard" class="flex items-center gap-2">
+				<a href="/dashboard" class="-mx-2 flex min-h-10 items-center gap-2 px-2">
 					<span
 						class="num flex h-6 w-6 items-center justify-center rounded bg-blue-600 text-xs font-semibold text-white"
 						aria-hidden="true"
@@ -143,13 +143,13 @@
 					</button>
 				</form>
 			</div>
-			<nav class="scrollbar-hidden flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Main">
+			<nav class="relative scrollbar-hidden flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Main">
 				{#each nav as item}
 					{@const active = isActive(item.href)}
 					<a
 						href={item.href}
 						aria-current={active ? 'page' : undefined}
-						class={`rounded-md px-2.5 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap ${
+						class={`flex min-h-10 items-center rounded-md px-3 text-[0.8125rem] font-medium whitespace-nowrap ${
 							active ? 'bg-blue-50 text-blue-800' : 'text-gray-600 hover:bg-gray-100'
 						}`}
 					>

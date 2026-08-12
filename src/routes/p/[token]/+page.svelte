@@ -72,7 +72,7 @@
 		</section>
 
 		<section class="border-x border-t border-gray-200 bg-white px-5 py-5 sm:px-8">
-			<div class="grid gap-5 sm:grid-cols-2">
+			<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 				<ProgressBar
 					percent={project.progress}
 					label="Progress"

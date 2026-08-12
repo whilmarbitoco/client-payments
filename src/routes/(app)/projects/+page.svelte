@@ -92,14 +92,14 @@
 			actionHref="/projects/new"
 		/>
 	{:else}
-		<div class="overflow-x-auto">
+		<div class="relative overflow-x-auto">
 			<table class="min-w-full divide-y divide-gray-200">
 				<thead>
 					<tr class="text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
 						<th scope="col" class="eyebrow px-4 py-3 text-left">Project</th>
-						<th scope="col" class="eyebrow px-4 py-3 text-left">Status</th>
+						<th scope="col" class="eyebrow hidden px-4 py-3 text-left sm:table-cell">Status</th>
 						<th scope="col" class="eyebrow hidden px-4 py-3 text-left md:table-cell">Delivery</th>
-						<th scope="col" class="eyebrow px-4 py-3 text-right">Total</th>
+						<th scope="col" class="eyebrow hidden px-4 py-3 text-right sm:table-cell">Total</th>
 						<th scope="col" class="eyebrow hidden px-4 py-3 text-right sm:table-cell">Paid</th>
 						<th scope="col" class="eyebrow px-4 py-3 text-right">Balance</th>
 					</tr>
@@ -114,17 +114,17 @@
 							<th scope="row" class="px-4 py-3 text-left font-normal">
 								<a
 									href="/projects/{project.id}"
-									class="font-medium text-gray-900 hover:text-blue-600"
+									class="tap font-medium text-gray-900 hover:text-blue-600"
 								>
 									{project.name}
 								</a>
 								<p class="text-sm text-gray-500">
-									<a href="/clients/{project.client.id}" class="hover:text-blue-600">
+									<a href="/clients/{project.client.id}" class="tap hover:text-blue-600">
 										{project.client.name}
 									</a>
 								</p>
 							</th>
-							<td class="px-4 py-3">
+							<td class="hidden px-4 py-3 sm:table-cell">
 								<Badge label={status.label} variant={status.variant} size="sm" />
 							</td>
 							<td class="hidden px-4 py-3 md:table-cell">
@@ -135,7 +135,7 @@
 									</p>
 								{/if}
 							</td>
-							<td class="num px-4 py-3 text-right text-sm text-gray-900">
+							<td class="num hidden px-4 py-3 text-right text-sm text-gray-900 sm:table-cell">
 								{formatMoney(project.financials.totalCents)}
 							</td>
 							<td class="num hidden px-4 py-3 text-right text-sm text-gray-600 sm:table-cell">

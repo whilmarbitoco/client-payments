@@ -68,5 +68,5 @@
 
 <p class="mt-6 text-sm text-gray-500">
 	No account yet?
-	<a href="/signup" class="font-medium text-blue-700 hover:text-blue-800">Create one</a>
+	<a href="/signup" class="tap font-medium text-blue-700 hover:text-blue-800">Create one</a>
 </p>

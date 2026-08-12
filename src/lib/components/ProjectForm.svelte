@@ -204,7 +204,7 @@
 			</p>
 		</div>
 
-		<div class="mt-5 grid gap-5 sm:grid-cols-3">
+		<div class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
 			<div>
 				<label for="startDate" class="block text-sm font-medium text-gray-700">Start date</label>
 				<input
@@ -295,7 +295,7 @@
 
 			<div class="mt-4 space-y-3">
 				{#each items as item, index (index)}
-					<div class="grid gap-2 sm:grid-cols-12">
+					<div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
 						<div class="sm:col-span-5">
 							<label class="sr-only" for={`itemName-${index}`}>Item name</label>
 							<input
@@ -378,7 +378,7 @@
 
 			<div class="mt-3 space-y-3">
 				{#each adjustments as adjustment, index (index)}
-					<div class="grid gap-2 sm:grid-cols-12">
+					<div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
 						<div class="sm:col-span-4">
 							<label class="sr-only" for={`adjustmentLabel-${index}`}>Adjustment label</label>
 							<input
@@ -489,7 +489,7 @@
 
 			<div class="mt-4 space-y-3">
 				{#each milestones as milestone, index (index)}
-					<div class="grid gap-2 sm:grid-cols-12">
+					<div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
 						<div class="sm:col-span-6">
 							<label class="sr-only" for={`milestoneName-${index}`}>Milestone name</label>
 							<input
@@ -564,7 +564,7 @@
 
 			<div class="mt-4 space-y-3">
 				{#each schedules as schedule, index (index)}
-					<div class="grid gap-2 sm:grid-cols-12">
+					<div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
 						<div class="sm:col-span-6">
 							<label class="sr-only" for={`scheduleName-${index}`}>Schedule name</label>
 							<input

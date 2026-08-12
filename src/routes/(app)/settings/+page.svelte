@@ -10,7 +10,7 @@
 <h1 class="text-[1.75rem] leading-tight font-semibold text-gray-900">Settings</h1>
 <p class="mt-1 text-sm text-gray-500">Your account and how this workspace is configured.</p>
 
-<div class="mt-6 grid gap-6 lg:grid-cols-2">
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
 	<SectionCard title="Account">
 		<dl class="divide-y divide-gray-200 text-sm">
 			<div class="flex justify-between gap-4 px-4 py-3">

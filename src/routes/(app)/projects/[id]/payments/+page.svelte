@@ -146,7 +146,7 @@
 		{/if}
 	</SectionCard>
 
-	<div class="grid gap-5 lg:grid-cols-2">
+	<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 		<SectionCard
 			title="Payment schedule"
 			description="Status comes from matching actual payments against the plan."
@@ -412,7 +412,7 @@
 					class="field"
 				/>
 			</div>
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div>
 					<label for="sch-amount" class="mb-1 block text-sm font-medium text-gray-700">
 						Expected amount
@@ -528,7 +528,7 @@
 					class="field"
 				/>
 			</div>
-			<div class="grid gap-4 sm:grid-cols-3">
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 				<div>
 					<label for="ms-start" class="mb-1 block text-sm font-medium text-gray-700">Start</label>
 					<input

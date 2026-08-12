@@ -42,7 +42,7 @@
 <svelte:head><title>{titleFor(project.name)}</title></svelte:head>
 
 <nav class="text-xs text-gray-500" aria-label="Breadcrumb">
-	<a href="/projects" class="hover:text-gray-900">Projects</a>
+	<a href="/projects" class="tap hover:text-gray-900">Projects</a>
 	<span aria-hidden="true" class="px-1">/</span>
 	<span class="text-gray-700">{project.name}</span>
 </nav>
@@ -51,7 +51,7 @@
 	<div class="min-w-0">
 		<h1 class="text-[1.75rem] leading-tight font-semibold text-gray-900">{project.name}</h1>
 		<p class="mt-1.5 text-sm text-gray-600">
-			<a href="/clients/{data.client.id}" class="font-medium hover:text-gray-900">
+			<a href="/clients/{data.client.id}" class="tap font-medium hover:text-gray-900">
 				{data.client.name}
 			</a>
 			{#if data.client.company}
@@ -91,7 +91,7 @@
 
 <!-- Tabs are real routes, so each one is bookmarkable and the back button works. -->
 <nav
-	class="mt-6 -mb-px scrollbar-hidden flex gap-1 overflow-x-auto border-b border-gray-200"
+	class="relative mt-6 -mb-px scrollbar-hidden flex gap-1 overflow-x-auto border-b border-gray-200"
 	aria-label="Project sections"
 >
 	{#each tabs as tab}

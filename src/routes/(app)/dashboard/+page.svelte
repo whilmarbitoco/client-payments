@@ -43,7 +43,7 @@
 		/>
 	</div>
 {:else}
-	<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 		<StatCard label="Total project value" value={formatMoney(d.totals.totalValueCents)} />
 		<StatCard label="Collected" value={formatMoney(d.totals.collectedCents)} tone="positive" />
 		<StatCard
@@ -61,13 +61,13 @@
 		/>
 	</div>
 
-	<div class="mt-6 grid gap-6 lg:grid-cols-2">
+	<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
 		{#if d.overdueProjects.length > 0}
 			<SectionCard title="Overdue projects" description="Past their agreed delivery date.">
 				{#snippet actions()}
 					<a
 						href="/projects?delivery=OVERDUE"
-						class="text-sm font-medium text-blue-600 hover:text-blue-700"
+						class="tap text-sm font-medium text-blue-600 hover:text-blue-700"
 					>
 						{d.totals.overdueProjects > d.overdueProjects.length
 							? `View all ${d.totals.overdueProjects}`
@@ -80,7 +80,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{project.id}"
-									class="block truncate font-medium text-gray-900 hover:text-blue-600"
+									class="-my-1.5 block truncate py-1.5 font-medium text-gray-900 hover:text-blue-600"
 								>
 									{project.name}
 								</a>
@@ -102,7 +102,7 @@
 			{#snippet actions()}
 				<a
 					href="/projects?status=ACTIVE"
-					class="text-sm font-medium text-blue-600 hover:text-blue-700"
+					class="tap text-sm font-medium text-blue-600 hover:text-blue-700"
 				>
 					View all
 				</a>
@@ -117,7 +117,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{project.id}"
-									class="block truncate font-medium text-gray-900 hover:text-blue-600"
+									class="-my-1.5 block truncate py-1.5 font-medium text-gray-900 hover:text-blue-600"
 								>
 									{project.name}
 								</a>
@@ -149,7 +149,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{entry.projectId}"
-									class="block truncate font-medium text-gray-900 hover:text-blue-600"
+									class="-my-1.5 block truncate py-1.5 font-medium text-gray-900 hover:text-blue-600"
 								>
 									{entry.name}
 								</a>
@@ -174,7 +174,7 @@
 
 		<SectionCard title="Recent payments">
 			{#snippet actions()}
-				<a href="/payments" class="text-sm font-medium text-blue-600 hover:text-blue-700"
+				<a href="/payments" class="tap text-sm font-medium text-blue-600 hover:text-blue-700"
 					>View all</a
 				>
 			{/snippet}
@@ -187,7 +187,7 @@
 							<div class="min-w-0">
 								<a
 									href="/projects/{row.projectId}"
-									class="block truncate font-medium text-gray-900 hover:text-blue-600"
+									class="-my-1.5 block truncate py-1.5 font-medium text-gray-900 hover:text-blue-600"
 								>
 									{row.projectName}
 								</a>

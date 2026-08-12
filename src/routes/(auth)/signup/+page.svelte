@@ -76,5 +76,5 @@
 
 <p class="mt-6 text-sm text-gray-500">
 	Already have an account?
-	<a href="/login" class="font-medium text-blue-700 hover:text-blue-800">Sign in</a>
+	<a href="/login" class="tap font-medium text-blue-700 hover:text-blue-800">Sign in</a>
 </p>
