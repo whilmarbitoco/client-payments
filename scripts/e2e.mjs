@@ -214,6 +214,10 @@ async function one(query) {
 	return rows[0] ?? null;
 }
 
+async function many(query) {
+	return await query;
+}
+
 /** Signs up in an isolated cookie jar so the main session is untouched. */
 async function signupRequest(fields) {
 	const res = await fetch(`${BASE}/signup?/signUpEmail`, {
@@ -401,7 +405,6 @@ async function main() {
 			clientId,
 			name: projectName,
 			description: 'Full stack build',
-			notes: secretNotes,
 			startDate: '2025-01-06',
 			agreedDeliveryDate: '2025-03-31',
 			actualCompletionDate: '',
@@ -436,7 +439,6 @@ async function main() {
 		const project = await one(sql`select * from projects where id = ${projectId}`);
 		eq('project row has the submitted name', project?.name, projectName);
 		eq('project row has the submitted status', project?.status, 'ACTIVE');
-		eq('project row keeps internal notes', project?.notes, secretNotes);
 		eq('project start date persisted', dateStr(project?.start_date), '2025-01-06');
 		eq('project delivery date persisted', dateStr(project?.agreed_delivery_date), '2025-03-31');
 
@@ -667,6 +669,52 @@ async function main() {
 		eq('proof file mime type', proof?.mime_type, 'image/png');
 		proofSize = Number(proof?.size_bytes);
 		check('proof file size is recorded', proof?.size_bytes > 0);
+	}
+
+	// ---------------------------- 4b. project notes ------------------------
+	{
+		const first = await action(`${P}?/addNote`, { body: secretNotes });
+		check('addNote succeeds', isSuccess(first), describe(first));
+
+		const second = await action(`${P}?/addNote`, { body: 'Second note' });
+		check('a project takes more than one note', isSuccess(second), describe(second));
+
+		const rows = await many(
+			sql`select * from project_notes where project_id = ${projectId} order by created_at`
+		);
+		eq('both notes persisted', rows.length, 2);
+		eq('the note body is stored verbatim', rows[0]?.body, secretNotes);
+
+		const blank = await action(`${P}?/addNote`, { body: '   ' });
+		check('an empty note is refused', isFailure(blank, 400), describe(blank));
+
+		// Pinning is single-slot, and the server is what keeps it that way.
+		const pinFirst = await action(`${P}?/pinNote`, { noteId: rows[0].id, mode: 'pin' });
+		check('pinNote succeeds', isSuccess(pinFirst), describe(pinFirst));
+		const pinSecond = await action(`${P}?/pinNote`, { noteId: rows[1].id, mode: 'pin' });
+		check('pinning a second note succeeds', isSuccess(pinSecond), describe(pinSecond));
+
+		const pinned = await many(
+			sql`select id from project_notes where project_id = ${projectId} and pinned_at is not null`
+		);
+		eq('pinning the second note unpinned the first', pinned.length, 1);
+		eq('the newly pinned note is the pinned one', pinned[0]?.id, rows[1].id);
+
+		const edited = await action(`${P}?/updateNote`, {
+			noteId: rows[1].id,
+			body: 'Second note, revised'
+		});
+		check('updateNote succeeds', isSuccess(edited), describe(edited));
+		const revised = await one(sql`select * from project_notes where id = ${rows[1].id}`);
+		eq('the edited body persisted', revised?.body, 'Second note, revised');
+
+		const removed = await action(`${P}?/deleteNote`, { noteId: rows[1].id });
+		check('deleteNote succeeds', isSuccess(removed), describe(removed));
+		eq(
+			'the deleted note is gone',
+			await one(sql`select * from project_notes where id = ${rows[1].id}`),
+			null
+		);
 	}
 
 	// ------------------------- 5. public sharing --------------------------
@@ -1202,7 +1250,6 @@ async function main() {
 			clientId,
 			name: `${projectName} Renamed`,
 			description: 'Full stack build, revised',
-			notes: secretNotes,
 			startDate: '2025-01-06',
 			agreedDeliveryDate: '2025-04-15',
 			actualCompletionDate: '',

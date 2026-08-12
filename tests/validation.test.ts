@@ -23,7 +23,6 @@ const projectInput = (overrides: Record<string, string> = {}) => ({
 	clientId: CLIENT_ID,
 	name: 'Website Development',
 	description: '',
-	notes: '',
 	startDate: '2026-07-01',
 	agreedDeliveryDate: '2026-08-01',
 	actualCompletionDate: '',
@@ -37,7 +36,6 @@ describe('projectFormSchema', () => {
 		expect(result.success).toBe(true);
 		if (!result.success) return;
 		expect(result.data.description).toBeNull();
-		expect(result.data.notes).toBeNull();
 		expect(result.data.actualCompletionDate).toBeNull();
 	});
 

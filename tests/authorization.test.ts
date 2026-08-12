@@ -18,6 +18,7 @@ describe.skipIf(!hasDatabase)('authorization', async () => {
 	const { createProject, getProjectDetail, deleteProject, setProjectStatus, updatePublicSharing } =
 		await import('$lib/server/projects');
 	const { addProjectItem } = await import('$lib/server/project-lines');
+	const { addNote } = await import('$lib/server/project-notes');
 	const { recordPayment, voidPayment } = await import('$lib/server/payments');
 	const { addMilestone } = await import('$lib/server/milestones');
 	const { loadPublicProject } = await import('$lib/server/public-access');
@@ -54,7 +55,6 @@ describe.skipIf(!hasDatabase)('authorization', async () => {
 				clientId: ownerClientId,
 				name: 'Confidential Project',
 				description: 'Public blurb',
-				notes: 'Client still owes API credentials.',
 				startDate: '2026-07-01',
 				agreedDeliveryDate: '2026-08-01',
 				actualCompletionDate: null,
@@ -75,6 +75,8 @@ describe.skipIf(!hasDatabase)('authorization', async () => {
 		});
 		expect(created).toBeTruthy();
 		projectId = created!;
+
+		await addNote(ownerId, projectId, 'Client still owes API credentials.');
 
 		const payment = await recordPayment(ownerId, projectId, {
 			paymentDate: '2026-07-26',

@@ -22,7 +22,6 @@ export const projectFormSchema = z
 		clientId: uuid('Client'),
 		name: requiredText(200, 'Project name'),
 		description: optionalText(2000, 'Description'),
-		notes: optionalText(5000, 'Internal notes'),
 		startDate: optionalDate('Start date'),
 		agreedDeliveryDate: optionalDate('Delivery date'),
 		actualCompletionDate: optionalDate('Completion date'),
@@ -172,3 +171,10 @@ export const SCHEDULE_FIELDS = {
 	expectedAmount: 'scheduleAmount',
 	dueDate: 'scheduleDueDate'
 } as const;
+
+/** A single internal note. Notes are their own records, not a project field. */
+export const noteFormSchema = z.object({
+	body: requiredText(5000, 'Note')
+});
+
+export type NoteValues = z.output<typeof noteFormSchema>;

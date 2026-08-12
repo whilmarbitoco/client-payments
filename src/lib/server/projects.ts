@@ -9,6 +9,7 @@ import {
 	milestones,
 	paymentSchedules,
 	projectItems,
+	projectNotes,
 	projects
 } from '$lib/server/db/schema';
 import { createActivity } from '$lib/server/activity';
@@ -33,6 +34,7 @@ type ScheduleRow = typeof paymentSchedules.$inferSelect;
 type MilestoneRow = typeof milestones.$inferSelect;
 type FileRow = typeof files.$inferSelect;
 type ActivityRow = typeof activityEvents.$inferSelect;
+type NoteRow = typeof projectNotes.$inferSelect;
 type ClientRow = typeof clients.$inferSelect;
 
 /**
@@ -186,6 +188,7 @@ export interface ProjectDetail {
 	payments: (PaymentRow & { proof: FileRow | null })[];
 	milestones: MilestoneRow[];
 	files: FileRow[];
+	notes: NoteRow[];
 	activity: ActivityRow[];
 	publicUrl: string | null;
 	today: string;
@@ -209,6 +212,8 @@ export async function getProjectDetail(
 			payments: { orderBy: (p) => [desc(p.paymentDate), desc(p.createdAt)] },
 			milestones: { orderBy: (m) => [asc(m.sortOrder), asc(m.createdAt)] },
 			files: { orderBy: (f) => [desc(f.createdAt)] },
+			// Pinned first, then newest.
+			notes: { orderBy: (n) => [desc(n.pinnedAt), desc(n.createdAt)] },
 			activityEvents: { orderBy: (e) => [desc(e.createdAt)], limit: 100 }
 		}
 	});
@@ -242,6 +247,7 @@ export async function getProjectDetail(
 		payments: row.payments.map((p) => ({ ...p, proof: proofByPayment.get(p.id) ?? null })),
 		milestones: row.milestones,
 		files: row.files,
+		notes: row.notes,
 		activity: row.activityEvents,
 		publicUrl:
 			row.publicEnabled && row.publicToken
@@ -287,7 +293,6 @@ export async function createProject(
 				clientId,
 				name: values.project.name,
 				description: values.project.description,
-				notes: values.project.notes,
 				startDate: values.project.startDate,
 				agreedDeliveryDate: values.project.agreedDeliveryDate,
 				actualCompletionDate: values.project.actualCompletionDate,
@@ -390,7 +395,6 @@ export async function updateProject(
 				clientId,
 				name: values.name,
 				description: values.description,
-				notes: values.notes,
 				startDate: values.startDate,
 				agreedDeliveryDate: values.agreedDeliveryDate,
 				actualCompletionDate: values.actualCompletionDate,

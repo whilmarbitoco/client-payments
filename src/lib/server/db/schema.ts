@@ -275,6 +275,26 @@ export const files = pgTable(
 	]
 );
 
+/**
+ * Internal notes on a project. Many per project, newest first, with at most one
+ * pinned — `pinnedAt` rather than a boolean so it doubles as the tiebreak and
+ * matches how `cancelledAt` and `completedAt` are already modelled.
+ */
+export const projectNotes = pgTable(
+	'project_notes',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		projectId: uuid('project_id')
+			.notNull()
+			.references(() => projects.id, { onDelete: 'cascade' }),
+		body: text('body').notNull(),
+		pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
+	},
+	(table) => [index('project_notes_project_id_idx').on(table.projectId)]
+);
+
 export const activityEvents = pgTable(
 	'activity_events',
 	{
@@ -315,6 +335,7 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
 	payments: many(payments),
 	milestones: many(milestones),
 	files: many(files),
+	notes: many(projectNotes),
 	activityEvents: many(activityEvents)
 }));
 
@@ -341,6 +362,10 @@ export const milestonesRelations = relations(milestones, ({ one }) => ({
 export const filesRelations = relations(files, ({ one }) => ({
 	project: one(projects, { fields: [files.projectId], references: [projects.id] }),
 	payment: one(payments, { fields: [files.paymentId], references: [payments.id] })
+}));
+
+export const projectNotesRelations = relations(projectNotes, ({ one }) => ({
+	project: one(projects, { fields: [projectNotes.projectId], references: [projects.id] })
 }));
 
 export const activityEventsRelations = relations(activityEvents, ({ one }) => ({

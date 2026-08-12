@@ -22,12 +22,14 @@ import {
 import { recordPayment, updatePayment, voidPayment } from '$lib/server/payments';
 import { deleteProjectFile, uploadProjectFile } from '$lib/server/files';
 import { updatePublicSharing } from '$lib/server/projects';
+import { addNote, deleteNote, pinNote, unpinNote, updateNote } from '$lib/server/project-notes';
 import { firstError } from '$lib/validation/common';
 import { formObject } from '$lib/validation/forms';
 import {
 	adjustmentSchema,
 	itemSchema,
 	milestoneSchema,
+	noteFormSchema,
 	scheduleSchema
 } from '$lib/validation/projects';
 import { paymentFormSchema } from '$lib/validation/payments';
@@ -242,6 +244,41 @@ export const actions: Actions = {
 		return upload.ok
 			? { success: true }
 			: fail(400, { message: upload.message ?? 'Upload failed.' });
+	},
+
+	// ---------------------------------- Notes ----------------------------------
+	addNote: async (event) => {
+		const user = requireUser(event);
+		const parsed = noteFormSchema.safeParse(formObject(await event.request.formData()));
+		if (!parsed.success) return fail(400, { message: firstError(parsed.error) });
+		const ok = await addNote(user.id, event.params.id, parsed.data.body);
+		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
+	},
+
+	updateNote: async (event) => {
+		const user = requireUser(event);
+		const data = formObject(await event.request.formData());
+		const parsed = noteFormSchema.safeParse(data);
+		if (!parsed.success) return fail(400, { message: firstError(parsed.error) });
+		const ok = await updateNote(user.id, data.noteId ?? '', parsed.data.body);
+		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
+	},
+
+	deleteNote: async (event) => {
+		const user = requireUser(event);
+		const data = formObject(await event.request.formData());
+		const ok = await deleteNote(user.id, data.noteId ?? '');
+		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
+	},
+
+	pinNote: async (event) => {
+		const user = requireUser(event);
+		const data = formObject(await event.request.formData());
+		const ok =
+			data.mode === 'unpin'
+				? await unpinNote(user.id, data.noteId ?? '')
+				: await pinNote(user.id, data.noteId ?? '');
+		return ok ? { success: true } : fail(404, { message: NOT_FOUND });
 	},
 
 	share: async (event) => {

@@ -26,7 +26,6 @@
 		clientId?: string;
 		name?: string;
 		description?: string;
-		notes?: string;
 		startDate?: string;
 		agreedDeliveryDate?: string;
 		actualCompletionDate?: string;
@@ -275,21 +274,6 @@
 				value={initial?.actualCompletionDate ?? ''}
 			/>
 		{/if}
-
-		<div class="mt-5">
-			<label for="notes" class="block text-sm font-medium text-gray-700">Internal notes</label>
-			<textarea
-				id="notes"
-				name="notes"
-				rows="3"
-				maxlength="5000"
-				class={inputClass}
-				aria-describedby="notes-hint"
-				value={initial?.notes ?? ''}></textarea>
-			<p id="notes-hint" class="mt-1 text-xs text-gray-500">
-				Private. Never shown on the public project page.
-			</p>
-		</div>
 	</div>
 
 	{#if withLines}

@@ -5,8 +5,9 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import ProgressBar from '$lib/components/ProgressBar.svelte';
 	import SectionCard from '$lib/components/SectionCard.svelte';
+	import { confirmSubmit } from '$lib/utils/confirm-action';
 	import { enhanceFeedback } from '$lib/utils/enhance';
-	import { formatDate } from '$lib/utils/dates';
+	import { formatDate, formatDateTime } from '$lib/utils/dates';
 	import { formatBps, formatMoney } from '$lib/utils/money';
 	import { ADJUSTMENT_CALC_TYPES, ADJUSTMENT_TYPES } from '$lib/types';
 	import { adjustmentTypeLabel, collectionNote } from '$lib/utils/labels';
@@ -17,12 +18,14 @@
 
 	type Item = (typeof data.items)[number];
 	type Adjustment = (typeof data.adjustments)[number];
+	type Note = (typeof data.notes)[number];
 
 	let itemModal = $state<{ open: boolean; row: Item | null }>({ open: false, row: null });
 	let adjustmentModal = $state<{ open: boolean; row: Adjustment | null }>({
 		open: false,
 		row: null
 	});
+	let noteModal = $state<{ open: boolean; row: Note | null }>({ open: false, row: null });
 
 	function centsToInput(cents: number): string {
 		return (cents / 100).toFixed(2);
@@ -230,19 +233,95 @@
 		</SectionCard>
 
 		<SectionCard title="Internal notes" description="Only you can see these.">
-			<div class="p-4 text-sm text-gray-700">
-				{#if project.notes}
-					<p class="whitespace-pre-wrap">{project.notes}</p>
-				{:else}
-					<p class="text-gray-500">Nothing noted yet.</p>
-				{/if}
-				<a
-					href="/projects/{project.id}/settings#notes"
-					class="mt-3 inline-block text-xs font-medium text-blue-700 hover:text-blue-800"
+			{#snippet actions()}
+				<button
+					type="button"
+					class="btn-quiet"
+					onclick={() => (noteModal = { open: true, row: null })}
 				>
-					Edit notes
-				</a>
-			</div>
+					Add note
+				</button>
+			{/snippet}
+
+			{#if data.notes.length === 0}
+				<EmptyState
+					title="Nothing noted yet."
+					description="Anything you jot down here stays private to your account."
+				>
+					<button
+						type="button"
+						class="btn-primary"
+						onclick={() => (noteModal = { open: true, row: null })}
+					>
+						Add the first note
+					</button>
+				</EmptyState>
+			{:else}
+				<ul class="divide-y divide-gray-100">
+					{#each data.notes as note, index}
+						<li class="group px-4 py-3">
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								{#if note.pinnedAt}
+									<span class="eyebrow text-blue-800">Pinned</span>
+								{:else}
+									<span class="eyebrow">Note {index + 1}</span>
+								{/if}
+								<span class="num text-xs text-gray-500">
+									{formatDateTime(note.createdAt, data.timeZone)}
+								</span>
+							</div>
+
+							<p class="mt-1 text-sm whitespace-pre-wrap text-gray-800">{note.body}</p>
+
+							<div
+								class="mt-2 flex flex-wrap gap-2 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0"
+							>
+								<form
+									method="POST"
+									action="/projects/{project.id}?/pinNote"
+									use:enhanceFeedback={{
+										successMessage: note.pinnedAt ? 'Note unpinned.' : 'Note pinned.'
+									}}
+								>
+									<input type="hidden" name="noteId" value={note.id} />
+									<input type="hidden" name="mode" value={note.pinnedAt ? 'unpin' : 'pin'} />
+									<button
+										type="submit"
+										class="text-xs font-medium text-gray-500 hover:text-blue-700"
+									>
+										{note.pinnedAt ? 'Unpin' : 'Pin'}
+									</button>
+								</form>
+								<button
+									type="button"
+									class="text-xs font-medium text-gray-500 hover:text-blue-700"
+									onclick={() => (noteModal = { open: true, row: note })}
+								>
+									Edit
+								</button>
+								<form
+									method="POST"
+									action="/projects/{project.id}?/deleteNote"
+									use:confirmSubmit={{
+										title: 'Delete this note?',
+										message: 'The note is removed for good.',
+										confirmLabel: 'Delete note'
+									}}
+									use:enhanceFeedback={{ successMessage: 'Note deleted.' }}
+								>
+									<input type="hidden" name="noteId" value={note.id} />
+									<button
+										type="submit"
+										class="text-xs font-medium text-gray-500 hover:text-red-700"
+									>
+										Delete
+									</button>
+								</form>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</SectionCard>
 	</div>
 </div>
@@ -463,6 +542,53 @@
 						{adjustmentModal.row ? 'Save adjustment' : 'Add adjustment'}
 					</button>
 				</div>
+			</div>
+		</form>
+	{/key}
+</Modal>
+
+<Modal
+	bind:open={noteModal.open}
+	title={noteModal.row ? 'Edit note' : 'Add note'}
+	description="Private to your account — never shown to the client."
+>
+	{#key noteModal.row?.id}
+		<form
+			method="POST"
+			action={noteModal.row
+				? `/projects/${project.id}?/updateNote`
+				: `/projects/${project.id}?/addNote`}
+			use:enhanceFeedback={{
+				successMessage: noteModal.row ? 'Note updated.' : 'Note added.',
+				onSuccess: () => (noteModal = { open: false, row: null })
+			}}
+			class="space-y-4"
+		>
+			{#if noteModal.row}
+				<input type="hidden" name="noteId" value={noteModal.row.id} />
+			{/if}
+			<div>
+				<label for="note-body" class="mb-1 block text-sm font-medium text-gray-700">Note</label>
+				<textarea
+					id="note-body"
+					name="body"
+					rows="5"
+					required
+					maxlength="5000"
+					class="field"
+					value={noteModal.row?.body ?? ''}></textarea>
+			</div>
+			<div class="flex justify-end gap-2">
+				<button
+					type="button"
+					class="btn-quiet"
+					onclick={() => (noteModal = { open: false, row: null })}
+				>
+					Cancel
+				</button>
+				<button type="submit" class="btn-primary">
+					{noteModal.row ? 'Save note' : 'Add note'}
+				</button>
 			</div>
 		</form>
 	{/key}
