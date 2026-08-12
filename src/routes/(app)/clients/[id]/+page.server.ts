@@ -10,7 +10,7 @@ export const load: PageServerLoad = async (event) => {
 	const data = await getClientWithProjects(user.id, clientId);
 	if (!data) throw redirect(303, '/clients');
 
-	const recentActivity = (await getRecentActivity(user.id, clientId)) ?? [];
+	const recentActivity = (await getRecentActivity(user.id, clientId, 6)) ?? [];
 
 	return { ...data, recentActivity, timeZone: event.locals.timeZone };
 };

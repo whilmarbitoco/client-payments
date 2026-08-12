@@ -65,7 +65,7 @@ export async function listClients(
 		orderBy: (c) => [asc(c.name)],
 		with: {
 			projects: {
-				with: { items: true, adjustments: true, payments: true, milestones: true }
+				with: { items: true, adjustments: true, payments: true, milestones: true, schedules: true }
 			}
 		}
 	});
@@ -86,7 +86,7 @@ export async function getClientWithProjects(
 		with: {
 			projects: {
 				orderBy: (p) => [desc(p.createdAt)],
-				with: { items: true, adjustments: true, payments: true, milestones: true }
+				with: { items: true, adjustments: true, payments: true, milestones: true, schedules: true }
 			}
 		}
 	});

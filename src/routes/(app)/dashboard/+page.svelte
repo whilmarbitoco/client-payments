@@ -49,6 +49,7 @@
 		<StatCard
 			label="Outstanding"
 			value={formatMoney(d.totals.outstandingCents)}
+			hint={d.oldestOverdueDays > 0 ? `Oldest ${d.oldestOverdueDays} days overdue` : ''}
 			tone={d.totals.outstandingCents > 0 ? 'warning' : 'positive'}
 		/>
 		<StatCard
@@ -63,6 +64,16 @@
 	<div class="mt-6 grid gap-6 lg:grid-cols-2">
 		{#if d.overdueProjects.length > 0}
 			<SectionCard title="Overdue projects" description="Past their agreed delivery date.">
+				{#snippet actions()}
+					<a
+						href="/projects?delivery=OVERDUE"
+						class="text-sm font-medium text-blue-600 hover:text-blue-700"
+					>
+						{d.totals.overdueProjects > d.overdueProjects.length
+							? `View all ${d.totals.overdueProjects}`
+							: 'View all'}
+					</a>
+				{/snippet}
 				<ul class="divide-y divide-gray-100">
 					{#each d.overdueProjects as project}
 						<li class="flex items-center justify-between gap-3 px-4 py-3">
@@ -88,6 +99,14 @@
 		{/if}
 
 		<SectionCard title="Upcoming deliveries" description="Projects still in flight.">
+			{#snippet actions()}
+				<a
+					href="/projects?status=ACTIVE"
+					class="text-sm font-medium text-blue-600 hover:text-blue-700"
+				>
+					View all
+				</a>
+			{/snippet}
 			{#if d.upcomingDeliveries.length === 0}
 				<EmptyState title="No upcoming deliveries." description="Nothing is currently scheduled." />
 			{:else}

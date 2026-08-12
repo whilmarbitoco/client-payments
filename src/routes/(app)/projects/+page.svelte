@@ -6,6 +6,7 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { DELIVERY_STATUSES, PAYMENT_STATUSES, PROJECT_STATUSES } from '$lib/types';
 	import {
+		collectionNote,
 		derivedPaymentStatusMeta,
 		deliveryStatusMeta,
 		projectStatusMeta
@@ -189,6 +190,15 @@
 									{formatMoney(project.financials.outstandingCents)}
 								</p>
 								<Badge label={payment.label} variant={payment.variant} size="sm" />
+								{#if collectionNote(project.collection)}
+									<p
+										class={`mt-1 text-xs ${
+											project.collection.urgency === 'OVERDUE' ? 'text-red-700' : 'text-amber-700'
+										}`}
+									>
+										{collectionNote(project.collection)}
+									</p>
+								{/if}
 							</td>
 						</tr>
 					{/each}

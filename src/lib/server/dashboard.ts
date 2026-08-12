@@ -46,6 +46,8 @@ export interface DashboardData {
 	overdueProjects: DashboardProject[];
 	recentPayments: PaymentListRow[];
 	recentActivity: DashboardActivity[];
+	/** Age of the oldest past-due schedule entry across every project. */
+	oldestOverdueDays: number;
 	hasProjects: boolean;
 	today: string;
 }
@@ -135,7 +137,7 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
 			? db.query.activityEvents.findMany({
 					where: (e) => inArray(e.projectId, projectIds),
 					orderBy: (e) => [desc(e.createdAt)],
-					limit: 8
+					limit: 5
 				})
 			: Promise.resolve([]),
 		db.select({ id: clients.id }).from(clients).where(eq(clients.userId, userId))
@@ -152,9 +154,13 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
 			totalClients: clientCount.length
 		},
 		upcomingDeliveries,
-		upcomingPayments: upcomingPayments.slice(0, 6),
+		upcomingPayments: upcomingPayments.slice(0, 5),
 		overdueProjects: overdue.slice(0, 5),
 		recentPayments,
+		oldestOverdueDays: enriched.reduce(
+			(worst, project) => Math.max(worst, project.collection.daysOverdue),
+			0
+		),
 		recentActivity: activity.map((event) => ({
 			id: event.id,
 			projectId: event.projectId,

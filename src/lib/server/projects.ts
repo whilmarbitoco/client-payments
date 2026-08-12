@@ -15,6 +15,7 @@ import { calculateDeliveryStatus, type DeliveryInfo } from '$lib/server/delivery
 import { calculateProjectFinancials, type ProjectFinancials } from '$lib/server/finance';
 import { calculateProjectProgress, type MilestoneLike } from '$lib/server/progress';
 import { calculateScheduleStatuses, type ScheduleStatusInfo } from '$lib/server/schedule';
+import { calculateCollection, type CollectionInfo } from '$lib/server/collection';
 import { generatePublicToken } from '$lib/server/token';
 import { getToday } from '$lib/server/time';
 import { isUuid, ownedClient } from '$lib/server/ownership';
@@ -41,6 +42,8 @@ export interface EnrichedProject extends ProjectRow {
 	financials: ProjectFinancials;
 	delivery: DeliveryInfo;
 	progress: { percent: number | null; completed: number; total: number };
+	/** How late the money is — see `$lib/server/collection`. */
+	collection: CollectionInfo;
 }
 
 /**
@@ -52,6 +55,7 @@ export interface ProjectRowWithData extends ProjectRow {
 	adjustments?: AdjustmentRow[];
 	payments?: PaymentRow[];
 	milestones?: MilestoneLike[];
+	schedules?: ScheduleRow[];
 }
 
 /**
@@ -67,8 +71,15 @@ export function enrichProject(row: ProjectRowWithData, today: string): EnrichedP
 	);
 	const delivery = calculateDeliveryStatus(row, today);
 	const progress = calculateProjectProgress(row.milestones ?? []);
+	const collection = calculateCollection({
+		payments: row.payments ?? [],
+		schedules: row.schedules ?? [],
+		outstandingCents: financials.outstandingCents,
+		startDate: row.startDate,
+		today
+	});
 
-	return { ...row, financials, delivery, progress };
+	return { ...row, financials, delivery, progress, collection };
 }
 
 // --------------------------------- Queries ---------------------------------
@@ -127,7 +138,9 @@ export async function listProjects(
 			items: true,
 			adjustments: true,
 			payments: true,
-			milestones: true
+			milestones: true,
+			// Needed for the collection urgency signal, not for the totals.
+			schedules: true
 		}
 	});
 

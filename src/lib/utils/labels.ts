@@ -1,3 +1,4 @@
+import type { CollectionInfo } from '$lib/server/collection';
 import type {
 	AdjustmentType,
 	ClientStatus,
@@ -215,4 +216,27 @@ export function formatBytes(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
 	if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
 	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * One short phrase describing how late the money is, or null when there is
+ * nothing worth saying. Lives here rather than beside the calculation so that
+ * components can import it — `$lib/server` is server-only, and only the type
+ * crosses that boundary.
+ */
+export function collectionNote(info: CollectionInfo): string | null {
+	switch (info.urgency) {
+		case 'OVERDUE':
+			return `${info.daysOverdue} ${info.daysOverdue === 1 ? 'day' : 'days'} overdue`;
+		case 'DUE_SOON': {
+			const days = info.daysUntilNextDue ?? 0;
+			return days <= 0 ? 'Due today' : `Due in ${days} ${days === 1 ? 'day' : 'days'}`;
+		}
+		case 'STALE':
+			return info.daysSinceLastPayment === null
+				? 'No payments yet'
+				: `Last paid ${info.daysSinceLastPayment} days ago`;
+		default:
+			return null;
+	}
 }

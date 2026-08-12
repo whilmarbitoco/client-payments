@@ -2,6 +2,9 @@
 	import { titleFor } from '$lib/app';
 	import Badge from '$lib/components/Badge.svelte';
 	import ClientForm from '$lib/components/ClientForm.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import SectionCard from '$lib/components/SectionCard.svelte';
+	import Timeline from '$lib/components/Timeline.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { confirmDialog } from '$lib/stores/confirm';
 	import { clientStatusMeta, deliveryStatusMeta, projectStatusMeta } from '$lib/utils/labels';
@@ -209,25 +212,25 @@
 			</dl>
 		</div>
 
-		<div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-			<div class="border-b border-gray-200 px-4 py-3">
-				<h2 class="font-semibold text-gray-900">Recent activity</h2>
-			</div>
+		<SectionCard title="Recent activity">
 			{#if recentActivity.length === 0}
-				<p class="px-4 py-6 text-center text-sm text-gray-500">No activity yet.</p>
+				<EmptyState
+					title="No activity yet."
+					description="Payments, milestones and status changes show up here."
+				/>
 			{:else}
-				<ul class="divide-y divide-gray-100">
-					{#each recentActivity as event}
-						<li class="px-4 py-3">
-							<p class="text-sm text-gray-900">{event.description}</p>
-							<p class="mt-0.5 text-xs text-gray-500">
-								{event.projectName} · {formatDateTime(event.createdAt, timeZone)}
-							</p>
-						</li>
-					{/each}
-				</ul>
+				<div class="p-4">
+					<Timeline
+						events={recentActivity.map((event) => ({
+							eventType: event.eventType,
+							description: `${event.projectName}: ${event.description}`,
+							createdAt: event.createdAt
+						}))}
+						{timeZone}
+					/>
+				</div>
 			{/if}
-		</div>
+		</SectionCard>
 	</div>
 </div>
 

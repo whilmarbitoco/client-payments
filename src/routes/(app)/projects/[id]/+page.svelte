@@ -22,6 +22,7 @@
 	} from '$lib/types';
 	import {
 		adjustmentTypeLabel,
+		collectionNote,
 		deliveryStatusMeta,
 		fileCategoryLabel,
 		formatBytes,
@@ -639,6 +640,18 @@
 	<div class="space-y-5">
 		<SectionCard title="Financial summary">
 			<FinancialSummary financials={project.financials} />
+			{#if collectionNote(project.collection)}
+				<p
+					class={`border-t border-gray-200 px-4 py-3 text-sm md:px-5 ${
+						project.collection.urgency === 'OVERDUE' ? 'text-red-700' : 'text-amber-700'
+					}`}
+				>
+					{collectionNote(project.collection)}
+					{#if project.collection.overdueAmountCents > 0}
+						· <span class="num">{formatMoney(project.collection.overdueAmountCents)}</span> past due
+					{/if}
+				</p>
+			{/if}
 		</SectionCard>
 
 		<SectionCard title="Progress & delivery">
