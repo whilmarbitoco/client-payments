@@ -28,8 +28,10 @@ export const actions: Actions = {
 		const updated = await updateProject(user.id, event.params.id, parsed.data);
 		if (!updated) return fail(404, { errors: {}, message: 'Project not found.' });
 
-		setFlashMessage(event, 'Project updated.');
-		throw redirect(303, `/projects/${event.params.id}`);
+		// Stays on the page so the Details block can flip back to reading. A
+		// redirect would also silence the toast: enhanceFeedback skips its
+		// successMessage on a redirect result and relies on the flash cookie.
+		return { success: true };
 	},
 
 	setStatus: async (event) => {
@@ -45,8 +47,12 @@ export const actions: Actions = {
 
 	deleteProject: async (event) => {
 		const user = requireUser(event);
-		const result = await deleteProject(user.id, event.params.id);
+		const data = formObject(await event.request.formData());
+		const result = await deleteProject(user.id, event.params.id, data.confirmName ?? '');
 		if (result === 'not_found') return fail(404, { message: NOT_FOUND });
+		if (result === 'name_mismatch') {
+			return fail(400, { message: 'That name does not match the project.' });
+		}
 		if (result === 'has_payments') {
 			return fail(400, {
 				message:

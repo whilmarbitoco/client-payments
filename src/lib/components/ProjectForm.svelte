@@ -42,6 +42,7 @@
 		cancelHref = '/projects',
 		withLines = true,
 		withStatus = true,
+		bare = false,
 		successMessage = 'Project created.',
 		onCancel,
 		onDone
@@ -59,6 +60,11 @@
 		 * form submit quietly revert a status change.
 		 */
 		withStatus?: boolean;
+		/**
+		 * Drops the details card's own border and heading, for callers that
+		 * already provide a card — otherwise the form nests a card inside one.
+		 */
+		bare?: boolean;
 		successMessage?: string;
 		onCancel?: () => void;
 		onDone?: () => void;
@@ -132,10 +138,12 @@
 	use:enhanceFeedback={{ successMessage, onSuccess: onDone }}
 	class="space-y-6"
 >
-	<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-5">
-		<h2 class="text-base font-semibold text-gray-900">Project details</h2>
+	<div class={bare ? '' : 'rounded-xl border border-gray-200 bg-white p-4 shadow-sm md:p-5'}>
+		{#if !bare}
+			<h2 class="text-base font-semibold text-gray-900">Project details</h2>
+		{/if}
 
-		<div class="mt-4 grid gap-5 sm:grid-cols-2">
+		<div class={`grid gap-5 sm:grid-cols-2 ${bare ? '' : 'mt-4'}`}>
 			<div>
 				<label for="clientId" class="block text-sm font-medium text-gray-700">
 					Client <span class="text-red-500">*</span>

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import Badge from '$lib/components/Badge.svelte';
+	import Modal from '$lib/components/Modal.svelte';
 	import ProjectForm from '$lib/components/ProjectForm.svelte';
 	import SectionCard from '$lib/components/SectionCard.svelte';
-	import { confirmSubmit } from '$lib/utils/confirm-action';
 	import { enhanceFeedback } from '$lib/utils/enhance';
+	import { formatDate } from '$lib/utils/dates';
 
 	let { data, form } = $props();
 
@@ -11,11 +11,22 @@
 		clientId: data.project.clientId,
 		name: data.project.name,
 		description: data.project.description ?? '',
-		notes: data.project.notes ?? '',
 		startDate: data.project.startDate ?? '',
 		agreedDeliveryDate: data.project.agreedDeliveryDate ?? '',
 		actualCompletionDate: data.project.actualCompletionDate ?? '',
 		status: data.project.status
+	});
+
+	const clientName = $derived(
+		data.clients.find((client) => client.id === data.project.clientId)?.name ?? '—'
+	);
+
+	/** Details read as text until you ask to change them. */
+	let editing = $state(false);
+
+	/** A failed save must not drop you back to reading and lose the messages. */
+	$effect(() => {
+		if (form?.errors && Object.keys(form.errors).length > 0) editing = true;
 	});
 
 	const statusActions = [
@@ -26,23 +37,52 @@
 	];
 
 	const hasActivePayments = $derived(data.payments.some((payment) => payment.status === 'ACTIVE'));
+
+	let deleteOpen = $state(false);
+	let typedName = $state('');
+	const nameMatches = $derived(typedName.trim() === data.project.name);
 </script>
 
 <div class="mx-auto max-w-3xl space-y-5">
 	<SectionCard title="Details" id="details">
-		<div class="p-4 md:p-5">
-			<ProjectForm
-				clients={data.clients}
-				{initial}
-				errors={form?.errors ?? {}}
-				action="?/update"
-				submitLabel="Save changes"
-				cancelHref={`/projects/${data.project.id}`}
-				withLines={false}
-				withStatus={false}
-				successMessage="Project updated."
-			/>
-		</div>
+		{#snippet actions()}
+			{#if !editing}
+				<button type="button" class="btn-quiet" onclick={() => (editing = true)}>Edit</button>
+			{/if}
+		{/snippet}
+
+		{#if editing}
+			<div class="p-4 md:p-5">
+				<ProjectForm
+					clients={data.clients}
+					{initial}
+					errors={form?.errors ?? {}}
+					action="?/update"
+					submitLabel="Save changes"
+					withLines={false}
+					withStatus={false}
+					bare
+					successMessage="Project updated."
+					onCancel={() => (editing = false)}
+					onDone={() => (editing = false)}
+				/>
+			</div>
+		{:else}
+			<dl class="divide-y divide-gray-100 text-sm">
+				{#each [['Client', clientName], ['Name', data.project.name], ['Description', data.project.description || '—']] as [label, value]}
+					<div class="flex justify-between gap-6 px-4 py-2.5 md:px-5">
+						<dt class="text-gray-500">{label}</dt>
+						<dd class="text-right text-gray-900">{value}</dd>
+					</div>
+				{/each}
+				{#each [['Start date', data.project.startDate], ['Agreed delivery', data.project.agreedDeliveryDate], ['Completed', data.project.actualCompletionDate]] as [label, value]}
+					<div class="flex justify-between gap-6 px-4 py-2.5 md:px-5">
+						<dt class="text-gray-500">{label}</dt>
+						<dd class="num text-right text-gray-900">{formatDate(value)}</dd>
+					</div>
+				{/each}
+			</dl>
+		{/if}
 	</SectionCard>
 
 	<SectionCard title="Status" description="Completing a project stamps its completion date.">
@@ -75,20 +115,45 @@
 				<p class="text-sm text-gray-600">
 					Deleting removes the pricing, milestones and files for good.
 				</p>
-				<form
-					method="POST"
-					action="?/deleteProject"
-					use:confirmSubmit={{
-						title: 'Delete this project?',
-						message: `“${data.project.name}” and everything attached to it will be removed for good.`,
-						confirmLabel: 'Delete project'
-					}}
-					use:enhanceFeedback={{ errorMessage: 'This project could not be deleted.' }}
-					class="mt-3"
-				>
-					<button type="submit" class="btn-danger">Delete project</button>
-				</form>
+				<button type="button" class="btn-danger mt-3" onclick={() => (deleteOpen = true)}>
+					Delete project
+				</button>
 			{/if}
 		</div>
 	</SectionCard>
 </div>
+
+<Modal bind:open={deleteOpen} title="Delete project" size="sm">
+	<form
+		method="POST"
+		action="?/deleteProject"
+		use:enhanceFeedback={{ errorMessage: 'This project could not be deleted.' }}
+		class="space-y-4"
+	>
+		<p class="text-sm text-gray-600">
+			This removes the pricing, milestones and files for good. To confirm, type
+			<span class="font-medium text-gray-900">{data.project.name}</span> below.
+		</p>
+
+		<div>
+			<label for="confirm-name" class="mb-1 block text-sm font-medium text-gray-700">
+				Project name
+			</label>
+			<!-- Convenience only; the server compares the name before deleting. -->
+			<input
+				id="confirm-name"
+				name="confirmName"
+				bind:value={typedName}
+				autocomplete="off"
+				class="field"
+			/>
+		</div>
+
+		<div class="flex justify-end gap-2">
+			<button type="button" class="btn-quiet" onclick={() => (deleteOpen = false)}>Cancel</button>
+			<button type="submit" class="btn-danger" disabled={!nameMatches}>
+				Delete this project
+			</button>
+		</div>
+	</form>
+</Modal>

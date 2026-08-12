@@ -1208,7 +1208,8 @@ async function main() {
 			actualCompletionDate: '',
 			status: 'ACTIVE'
 		});
-		check('project edit returns a redirect', isRedirect(res), describe(res));
+		// Saving stays on Settings now, so the Details block can return to reading.
+		check('project edit succeeds without navigating away', isSuccess(res), describe(res));
 		const row = await one(sql`select * from projects where id = ${projectId}`);
 		eq('project name changed', row?.name, `${projectName} Renamed`);
 		eq('project delivery date changed', dateStr(row?.agreed_delivery_date), '2025-04-15');
@@ -1258,7 +1259,23 @@ async function main() {
 		});
 		check('disposable project created', isRedirect(created), describe(created));
 		const disposableId = idFromLocation(created.location, '/projects/');
-		const res = await action(`/projects/${disposableId}/settings?/deleteProject`, {});
+
+		const wrongName = await action(`/projects/${disposableId}/settings?/deleteProject`, {
+			confirmName: 'not the project name'
+		});
+		check(
+			'deleteProject refuses a name that does not match',
+			isFailure(wrongName, 400),
+			describe(wrongName)
+		);
+		check(
+			'the project survives a mistyped name',
+			Boolean(await one(sql`select * from projects where id = ${disposableId}`))
+		);
+
+		const res = await action(`/projects/${disposableId}/settings?/deleteProject`, {
+			confirmName: `${projectName} Disposable`
+		});
 		check('deleteProject succeeds without payments', isRedirect(res), describe(res));
 		eq('deleteProject redirects to /projects', res.location, '/projects');
 		const row = await one(sql`select * from projects where id = ${disposableId}`);

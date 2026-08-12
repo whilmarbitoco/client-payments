@@ -493,7 +493,7 @@ export async function setProjectStatus(
 	return true;
 }
 
-export type DeleteProjectResult = 'deleted' | 'not_found' | 'has_payments';
+export type DeleteProjectResult = 'deleted' | 'not_found' | 'has_payments' | 'name_mismatch';
 
 /**
  * Permanently deletes a project. Refused once money has been recorded against
@@ -501,7 +501,9 @@ export type DeleteProjectResult = 'deleted' | 'not_found' | 'has_payments';
  */
 export async function deleteProject(
 	userId: string,
-	projectId: string
+	projectId: string,
+	/** Typed by the user to confirm. Checked here, beside the ownership check. */
+	expectedName?: string
 ): Promise<DeleteProjectResult> {
 	if (!isUuid(projectId)) return 'not_found';
 	const existing = await db.query.projects.findFirst({
@@ -512,7 +514,10 @@ export async function deleteProject(
 		}
 	});
 	if (!existing || existing.client.userId !== userId) return 'not_found';
+	// Order matters: "this can never be deleted" is more useful than "you typed
+	// the name wrong" when both are true.
 	if (existing.payments.some((p) => p.status === 'ACTIVE')) return 'has_payments';
+	if (expectedName !== undefined && expectedName.trim() !== existing.name) return 'name_mismatch';
 
 	await db.delete(projects).where(eq(projects.id, projectId));
 	return 'deleted';
