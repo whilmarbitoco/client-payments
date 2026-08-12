@@ -39,7 +39,7 @@
 	}}
 	class="space-y-5"
 >
-	<div class="grid gap-5 sm:grid-cols-2">
+	<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 		<div>
 			<label for="name" class="block text-sm font-medium text-gray-700">
 				Name <span class="text-red-500">*</span>
@@ -69,7 +69,7 @@
 		</div>
 	</div>
 
-	<div class="grid gap-5 sm:grid-cols-2">
+	<div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
 		<div>
 			<label for="email" class="block text-sm font-medium text-gray-700">Email</label>
 			<input

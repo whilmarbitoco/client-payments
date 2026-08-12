@@ -17,7 +17,7 @@
 	let uploadModal = $state(false);
 </script>
 
-<div class="grid gap-5 lg:grid-cols-2">
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 	<SectionCard title="Files" description="Contracts, receipts, and proofs of payment.">
 		{#snippet actions()}
 			<button type="button" class="btn-quiet" onclick={() => (uploadModal = true)}>
@@ -117,7 +117,7 @@
 				class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200"
 			/>
 		</div>
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<div>
 				<label for="file-category" class="mb-1 block text-sm font-medium text-gray-700">
 					Category

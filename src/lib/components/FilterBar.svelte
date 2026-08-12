@@ -189,7 +189,7 @@
 		/>
 	</div>
 
-	<details bind:open class="relative" ontoggle={onToggle}>
+	<details bind:open class="relative w-full md:w-auto" ontoggle={onToggle}>
 		<summary
 			bind:this={summaryEl}
 			class="btn-quiet cursor-pointer list-none select-none"

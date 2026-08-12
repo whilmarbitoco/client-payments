@@ -70,7 +70,7 @@
 		</div>
 	{:else}
 		<!-- The table scrolls inside its own box rather than widening the page. -->
-		<div class="overflow-x-auto">
+		<div class="relative overflow-x-auto">
 			<table class="min-w-full divide-y divide-gray-200">
 				<thead>
 					<tr class="text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
@@ -79,10 +79,8 @@
 						<th scope="col" class="eyebrow hidden px-4 py-3 text-left md:table-cell">
 							Total value
 						</th>
-						<th scope="col" class="eyebrow hidden px-4 py-3 text-left lg:table-cell">
-							Outstanding
-						</th>
-						<th scope="col" class="eyebrow px-4 py-3 text-left">Status</th>
+						<th scope="col" class="eyebrow px-4 py-3 text-left">Outstanding</th>
+						<th scope="col" class="eyebrow hidden px-4 py-3 text-left sm:table-cell">Status</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-gray-200">
@@ -93,7 +91,7 @@
 							<th scope="row" class="px-4 py-3 text-left font-normal">
 								<a
 									href="/clients/{client.id}"
-									class="font-medium text-gray-900 hover:text-blue-600"
+									class="tap font-medium text-gray-900 hover:text-blue-600"
 								>
 									{client.name}
 								</a>
@@ -107,10 +105,12 @@
 							<td class="hidden px-4 py-3 text-sm text-gray-900 md:table-cell">
 								{formatMoney(summary.totalValueCents)}
 							</td>
-							<td class="hidden px-4 py-3 text-sm text-gray-900 lg:table-cell">
+							<td class="num px-4 py-3 text-sm text-gray-900">
 								{formatMoney(summary.outstandingCents)}
 							</td>
-							<td class="px-4 py-3"><Badge label={meta.label} variant={meta.variant} /></td>
+							<td class="hidden px-4 py-3 sm:table-cell">
+								<Badge label={meta.label} variant={meta.variant} />
+							</td>
 						</tr>
 					{/each}
 				</tbody>

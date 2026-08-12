@@ -267,3 +267,14 @@
 		transition-duration: 0.01ms !important;
 	}
 }
+
+/*
+ * Grows a text link's hit area to the 24px WCAG 2.5.8 floor without moving
+ * anything: the padding is cancelled by an equal negative margin, so only the
+ * touch target changes. For links that sit in a line of prose, not buttons.
+ */
+@utility tap {
+	display: inline-block;
+	padding-block: 0.375rem;
+	margin-block: -0.375rem;
+}

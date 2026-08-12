@@ -10,7 +10,7 @@
 
 <div class="mx-auto max-w-4xl">
 	<nav class="text-sm text-gray-500" aria-label="Breadcrumb">
-		<a href="/projects" class="hover:text-blue-600">Projects</a>
+		<a href="/projects" class="tap hover:text-blue-600">Projects</a>
 		<span aria-hidden="true"> / </span>
 		<span class="text-gray-900">New</span>
 	</nav>

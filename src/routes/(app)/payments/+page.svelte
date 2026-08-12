@@ -30,7 +30,7 @@
 	</div>
 </div>
 
-<div class="mt-6 grid gap-4 sm:grid-cols-3">
+<div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
 	<StatCard label="Received" value={formatMoney(data.totals.receivedCents)} tone="positive" />
 	<StatCard label="Refunded" value={formatMoney(data.totals.refundedCents)} tone="warning" />
 	<StatCard label="Net collected" value={formatMoney(data.totals.netCents)} />
@@ -84,7 +84,7 @@
 			actionHref="/projects"
 		/>
 	{:else}
-		<div class="overflow-x-auto">
+		<div class="relative overflow-x-auto">
 			<table class="min-w-full divide-y divide-gray-200 text-sm">
 				<thead
 					class="bg-gray-50 text-left text-xs font-semibold tracking-wide text-gray-500 uppercase"
