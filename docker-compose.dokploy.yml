@@ -32,6 +32,8 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Manila}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Comma-separated operator emails. Unset means /admin exists for nobody.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://payments-minio:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-client-payments}

@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { authClient } from '$lib/auth-client';
+	import { page } from '$app/state';
 	import { titleFor } from '$lib/app';
 	import { enhanceFeedback } from '$lib/utils/enhance';
 	let googleSigningIn = $state(false);
 	let { form } = $props();
+
+	// Set by the request chokepoint when it turns a suspended account away.
+	const suspended = $derived(page.url.searchParams.get('suspended') === '1');
 
 	async function signInWithGoogle() {
 		googleSigningIn = true;
@@ -22,6 +26,15 @@
 
 <h1 class="text-lg font-semibold text-gray-900">Sign in</h1>
 <p class="mt-1 text-sm text-gray-500">Welcome back.</p>
+
+{#if suspended}
+	<p
+		class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+		role="alert"
+	>
+		This account has been suspended.
+	</p>
+{/if}
 
 <button
 	type="button"

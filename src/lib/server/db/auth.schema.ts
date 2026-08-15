@@ -11,7 +11,8 @@ export const user = pgTable('user', {
 	updatedAt: timestamp('updated_at')
 		.defaultNow()
 		.$onUpdate(() => /* @__PURE__ */ new Date())
-		.notNull()
+		.notNull(),
+	suspendedAt: timestamp('suspended_at')
 });
 
 export const session = pgTable(

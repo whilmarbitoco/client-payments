@@ -27,3 +27,6 @@ dev.log
 dev.pid
 smoke.log
 smoke.pid
+dev.log
+c.txt
+e2e.out
