@@ -8,6 +8,8 @@ declare global {
 			user?: User;
 			session?: Session;
 			timeZone: string;
+			/** Set when a session was refused because the account is suspended. */
+			suspended?: boolean;
 		}
 
 		// interface Error {}

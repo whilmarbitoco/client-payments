@@ -19,16 +19,20 @@
 		projects:
 			'M2.5 5.5a1 1 0 011-1h3.2a1 1 0 01.8.4l.9 1.2h6.3a1 1 0 011 1v7.4a1 1 0 01-1 1h-11.2a1 1 0 01-1-1z',
 		payments: 'M2.5 5.5h15v9h-15zM6 9h4.5a1.75 1.75 0 010 3.5H6M6 10.75h5M7.5 7.5v6.5',
-		settings: 'M4 5h12M4 10h12M4 15h12M7.5 3.5v3M13 8.5v3M9 13.5v3'
+		settings: 'M4 5h12M4 10h12M4 15h12M7.5 3.5v3M13 8.5v3M9 13.5v3',
+		admin: 'M10 2.5l6 2.5v4.5c0 3.4-2.4 6.2-6 7.5-3.6-1.3-6-4.1-6-7.5V5z'
 	};
 
-	const nav = [
+	// The operator link is the only nav entry that is not for everyone. It is a
+	// convenience, not the guard: /admin refuses on its own.
+	const nav = $derived([
 		{ href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
 		{ href: '/clients', label: 'Clients', icon: 'clients' },
 		{ href: '/projects', label: 'Projects', icon: 'projects' },
 		{ href: '/payments', label: 'Payments', icon: 'payments' },
-		{ href: '/settings', label: 'Settings', icon: 'settings' }
-	];
+		{ href: '/settings', label: 'Settings', icon: 'settings' },
+		...(data.isAdmin ? [{ href: '/admin', label: 'Admin', icon: 'admin' }] : [])
+	]);
 
 	function isActive(href: string): boolean {
 		return page.url.pathname === href || page.url.pathname.startsWith(href + '/');

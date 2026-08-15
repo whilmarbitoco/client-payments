@@ -129,6 +129,24 @@ async function firstId(path, prefix) {
 const projectId = await firstId('/projects', '/projects/');
 const clientId = await firstId('/clients', '/clients/');
 
+/*
+ * The operator console. Its account ids are Better Auth text ids, not uuids, so
+ * `firstId` cannot find them — read the first account link off the list instead.
+ * When ADMIN_EMAILS does not name the signed-in user the console 404s, and these
+ * routes drop out of the run rather than failing it.
+ */
+async function firstAccountId() {
+	await visit(`${BASE}/admin/accounts`);
+	const href = await page
+		.locator('a[href^="/admin/accounts/"]')
+		.first()
+		.getAttribute('href')
+		.catch(() => null);
+	return href?.split('/admin/accounts/')[1] ?? null;
+}
+
+const accountId = await firstAccountId();
+
 /**
  * The public client page needs a share token, so turn sharing on for the
  * project under test and read the link back off its own Share modal.
@@ -161,7 +179,10 @@ const routes = [
 	projectId && `/projects/${projectId}/files`,
 	projectId && `/projects/${projectId}/settings`,
 	'/payments',
-	'/settings'
+	'/settings',
+	accountId && '/admin',
+	accountId && '/admin/accounts',
+	accountId && `/admin/accounts/${accountId}`
 ].filter(Boolean);
 
 /**

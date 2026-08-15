@@ -239,6 +239,15 @@ async function signupRequest(fields) {
 	return { ...parsed, cookies };
 }
 
+/**
+ * A GET outside the shared cookie jar, for exercising a second account without
+ * disturbing the session the rest of the run depends on.
+ */
+async function rawGet(path, cookies) {
+	const headers = cookies ? { cookie: cookies } : {};
+	return fetch(`${BASE}${path}`, { method: 'GET', headers, redirect: 'manual' });
+}
+
 async function signoutRequest(cookies) {
 	const res = await fetch(`${BASE}/signout`, {
 		method: 'POST',
@@ -1366,6 +1375,99 @@ async function main() {
 		eq('sign out removed the session row', sessions.length, 0);
 
 		await sql`delete from "user" where email = ${email}`;
+	}
+
+	// ---------------------- 18. the operator console ------------------------
+	{
+		/*
+		 * The signed-in account for this run is the seeded demo user, which the
+		 * dev server's ADMIN_EMAILS names as the operator. The console is
+		 * therefore reachable here and must be a 404 for anybody else.
+		 */
+		const overview = await get('/admin');
+		eq('an operator reaches the console', overview.status, 200);
+		const accountList = await get('/admin/accounts');
+		eq('an operator reaches the account list', accountList.status, 200);
+
+		const email = `e2e-${RUN}-outsider@example.com`;
+		const signed = await signupRequest({ name: 'E2E Outsider', email, password: 'password123' });
+		check('the outsider account was created', signed.type === 'redirect', JSON.stringify(signed));
+
+		const denied = await rawGet('/admin', signed.cookies);
+		eq('/admin is 404 for a non-operator', denied.status, 404);
+		const deniedList = await rawGet('/admin/accounts', signed.cookies);
+		eq('/admin/accounts is 404 for a non-operator', deniedList.status, 404);
+
+		const rows = await sql`select id from "user" where email = ${email}`;
+		const outsiderId = rows[0]?.id ?? '';
+		check('the outsider user row exists', Boolean(outsiderId), email);
+
+		// A shared project belonging to the outsider, so suspension can be shown
+		// to close the public link as well as the session.
+		const token = `e2e-${RUN}-outsider-share-token`;
+		const [outsiderClient] = await sql`
+			insert into clients (user_id, name) values (${outsiderId}, ${'E2E-outsider client'})
+			returning id`;
+		await sql`
+			insert into projects (client_id, name, status, public_token, public_enabled)
+			values (${outsiderClient.id}, ${'E2E-outsider project'}, 'ACTIVE', ${token}, true)`;
+
+		const sharedBefore = await rawGet(`/p/${token}`, '');
+		eq('the outsider share link resolves while active', sharedBefore.status, 200);
+
+		/*
+		 * The chokepoint's real job: an account suspended *after* its session was
+		 * issued. Setting the column directly leaves the session alive, which is
+		 * the state the hook exists to catch — the console's own action revokes
+		 * sessions itself, so it cannot produce this case.
+		 */
+		await sql`update "user" set suspended_at = now() where id = ${outsiderId}`;
+		const caught = await rawGet('/dashboard', signed.cookies);
+		eq('a live session is caught the moment the account is suspended', caught.status, 303);
+		eq('and it is told why', caught.headers.get('location'), '/login?suspended=1');
+		const revoked = await sql`select id from session where user_id = ${outsiderId}`;
+		eq('the chokepoint revoked the session on its way out', revoked.length, 0);
+		await sql`update "user" set suspended_at = null where id = ${outsiderId}`;
+
+		const mismatch = await action(`/admin/accounts/${outsiderId}?/suspend`, {
+			email: 'not-the-right@example.com'
+		});
+		check('suspending refuses a mismatched email', isFailure(mismatch, 400), describe(mismatch));
+		const stillActive = await sql`select suspended_at from "user" where id = ${outsiderId}`;
+		eq('a refused suspension changed nothing', stillActive[0]?.suspended_at ?? null, null);
+
+		const suspended = await action(`/admin/accounts/${outsiderId}?/suspend`, { email });
+		check('the operator suspends the account', suspended.type === 'success', describe(suspended));
+		const marked = await sql`select suspended_at from "user" where id = ${outsiderId}`;
+		check('the account is marked suspended', Boolean(marked[0]?.suspended_at), describe(marked));
+		const openSessions = await sql`select id from session where user_id = ${outsiderId}`;
+		eq('suspension ended the open sessions', openSessions.length, 0);
+
+		/*
+		 * Suspending already destroyed the outsider's session, so this request
+		 * carries a dead cookie and is indistinguishable from being signed out —
+		 * which is the right answer, and says nothing about the account.
+		 */
+		const blocked = await rawGet('/dashboard', signed.cookies);
+		eq('a suspended session is turned away', blocked.status, 303);
+		eq('the dead session lands on the login page', blocked.headers.get('location'), '/login');
+
+		const sharedAfter = await rawGet(`/p/${token}`, '');
+		eq('the share link stops resolving while suspended', sharedAfter.status, 404);
+
+		const reinstated = await action(`/admin/accounts/${outsiderId}?/reinstate`, {});
+		check(
+			'the operator reinstates the account',
+			reinstated.type === 'success',
+			describe(reinstated)
+		);
+		const cleared = await sql`select suspended_at from "user" where id = ${outsiderId}`;
+		eq('the suspension is lifted', cleared[0]?.suspended_at ?? null, null);
+		const sharedAgain = await rawGet(`/p/${token}`, '');
+		eq('the share link resolves again', sharedAgain.status, 200);
+
+		await sql`delete from clients where id = ${outsiderClient.id}`;
+		await sql`delete from "user" where id = ${outsiderId}`;
 	}
 
 	// ------------------------------- cleanup -------------------------------

@@ -1,6 +1,7 @@
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { getToday } from '$lib/server/time';
+import { isUserSuspended } from '$lib/server/suspension';
 import {
 	isPubliclyAccessible,
 	serializePublicProject,
@@ -21,7 +22,7 @@ export async function loadPublicProject(token: string | undefined): Promise<Publ
 	const row = await db.query.projects.findFirst({
 		where: (p) => eq(p.publicToken, token),
 		with: {
-			client: { columns: { name: true } },
+			client: { columns: { name: true, userId: true } },
 			items: true,
 			adjustments: { orderBy: (a) => [asc(a.sortOrder)] },
 			payments: { orderBy: (p) => [desc(p.paymentDate), desc(p.createdAt)] },
@@ -33,6 +34,16 @@ export async function loadPublicProject(token: string | undefined): Promise<Publ
 
 	if (!row) return null;
 	if (!isPubliclyAccessible(row)) return null;
+
+	/*
+	 * A suspended account is off, including for the client holding its share
+	 * link. Returning null lands on the same "unknown link" page an unshared
+	 * project gets, which says nothing about why.
+	 *
+	 * Reading `userId` here is safe: `serializePublicProject` is a field-by-field
+	 * whitelist, so the extra column cannot escape through the response.
+	 */
+	if (await isUserSuspended(row.client.userId)) return null;
 
 	const filesByPayment = new Map<string, boolean>();
 	for (const file of row.files) {
