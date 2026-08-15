@@ -4,7 +4,7 @@
 	import { titleFor } from '$lib/app';
 	import { enhanceFeedback } from '$lib/utils/enhance';
 	let googleSigningIn = $state(false);
-	let { form } = $props();
+	let { form, data } = $props();
 
 	// Set by the request chokepoint when it turns a suspended account away.
 	const suspended = $derived(page.url.searchParams.get('suspended') === '1');
@@ -79,7 +79,9 @@
 	<button type="submit" class="btn-primary btn-lg w-full">Sign in</button>
 </form>
 
-<p class="mt-6 text-sm text-gray-500">
-	No account yet?
-	<a href="/signup" class="tap font-medium text-blue-700 hover:text-blue-800">Create one</a>
-</p>
+{#if data.signupsEnabled}
+	<p class="mt-6 text-sm text-gray-500">
+		No account yet?
+		<a href="/signup" class="tap font-medium text-blue-700 hover:text-blue-800">Create one</a>
+	</p>
+{/if}

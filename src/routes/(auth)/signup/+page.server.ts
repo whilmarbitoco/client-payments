@@ -1,15 +1,26 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { auth } from '$lib/server/auth';
+import { getAppSettings } from '$lib/server/settings';
 import { APIError } from 'better-auth/api';
 import type { Actions, PageServerLoad } from './$types';
 
+const CLOSED = 'Sign-ups are closed on this instance.';
+
 export const load: PageServerLoad = (event) => {
 	if (event.locals.user) throw redirect(303, '/dashboard');
+	// signupsEnabled comes from the (auth) layout load.
 	return {};
 };
 
 export const actions: Actions = {
 	signUpEmail: async (event) => {
+		/*
+		 * Checked here so a closed instance answers with a plain sentence rather
+		 * than the generic failure Better Auth returns when the create hook
+		 * refuses. The hook is still the thing that makes it true.
+		 */
+		if (!(await getAppSettings()).signupsEnabled) return fail(403, { message: CLOSED });
+
 		const formData = await event.request.formData();
 		const email = formData.get('email')?.toString().trim() ?? '';
 		const password = formData.get('password')?.toString() ?? '';

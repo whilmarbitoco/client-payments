@@ -10,7 +10,8 @@ import {
 	timestamp,
 	jsonb,
 	index,
-	uniqueIndex
+	uniqueIndex,
+	check
 } from 'drizzle-orm/pg-core';
 import { user } from './auth.schema';
 
@@ -293,6 +294,28 @@ export const projectNotes = pgTable(
 		updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull()
 	},
 	(table) => [index('project_notes_project_id_idx').on(table.projectId)]
+);
+
+/**
+ * Instance-wide settings owned by the operator, not by any account.
+ *
+ * Exactly one row, keyed by a constant. The check constraint is what makes that
+ * true rather than merely intended — a second row cannot be inserted at all.
+ *
+ * A missing row means a fresh deployment, and `getAppSettings` reads that as
+ * the defaults: an instance must never be born with its door shut.
+ */
+export const appSettings = pgTable(
+	'app_settings',
+	{
+		id: text('id').primaryKey(),
+		signupsEnabled: boolean('signups_enabled').notNull().default(true),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+		// The email rather than a user id: it is shown as text, and the operator
+		// who flipped it may not have an account by the time anyone reads it.
+		updatedByEmail: text('updated_by_email')
+	},
+	(table) => [check('app_settings_singleton', sql`${table.id} = 'singleton'`)]
 );
 
 export const activityEvents = pgTable(

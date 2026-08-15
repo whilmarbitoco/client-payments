@@ -182,6 +182,7 @@ const routes = [
 	'/settings',
 	accountId && '/admin',
 	accountId && '/admin/accounts',
+	accountId && '/admin/settings',
 	accountId && `/admin/accounts/${accountId}`
 ].filter(Boolean);
 

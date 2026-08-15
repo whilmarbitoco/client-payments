@@ -268,6 +268,9 @@ async function cleanup() {
 	// Cascades through projects, items, adjustments, schedules, payments,
 	// milestones, files and activity. Seed data is never touched.
 	await sql`delete from clients where name like ${'E2E-%'}`;
+	// A run that dies mid-way must never leave the instance unable to accept
+	// accounts, so the sign-up switch is reset here rather than only on success.
+	await sql`update app_settings set signups_enabled = true where id = 'singleton'`;
 }
 
 // ---------------------------------- suite ----------------------------------
@@ -1468,6 +1471,81 @@ async function main() {
 
 		await sql`delete from clients where id = ${outsiderClient.id}`;
 		await sql`delete from "user" where id = ${outsiderId}`;
+	}
+
+	// ------------------- 19. the sign-up switch -----------------------------
+	{
+		const settingsPage = await get('/admin/settings');
+		eq('an operator reaches the settings tab', settingsPage.status, 200);
+
+		const email = `e2e-${RUN}-latecomer@example.com`;
+		const signed = await signupRequest({ name: 'E2E Latecomer', email, password: 'password123' });
+		check('sign-ups are open to begin with', signed.type === 'redirect', JSON.stringify(signed));
+
+		// Their session is needed for the next check, so the row goes afterwards.
+		const denied = await rawGet('/admin/settings', signed.cookies);
+		eq('/admin/settings is 404 for a non-operator', denied.status, 404);
+		await sql`delete from "user" where email = ${email}`;
+
+		const closed = await action('/admin/settings?/signups', { enabled: 'false' });
+		check('the operator closes sign-ups', closed.type === 'success', describe(closed));
+		const stored = await sql`select signups_enabled from app_settings where id = 'singleton'`;
+		eq('the switch is stored', stored[0]?.signups_enabled, false);
+
+		const signupPage = await rawGet('/signup', '');
+		eq('the sign-up page still answers', signupPage.status, 200);
+		const html = await signupPage.text();
+		check('it says sign-ups are closed', html.includes('Sign-ups are closed'), html.slice(0, 200));
+		check('and offers no form', !html.includes('name="password"'), 'the password field is present');
+
+		const loginPage = await rawGet('/login', '');
+		const loginHtml = await loginPage.text();
+		check('the login page drops its sign-up link', !loginHtml.includes('href="/signup"'));
+
+		const blockedEmail = `e2e-${RUN}-blocked@example.com`;
+		const refused = await signupRequest({
+			name: 'E2E Blocked',
+			email: blockedEmail,
+			password: 'password123'
+		});
+		check('the sign-up action refuses', refused.type === 'failure', JSON.stringify(refused));
+		const created = await sql`select id from "user" where email = ${blockedEmail}`;
+		eq('and no account was created', created.length, 0);
+
+		/*
+		 * The form action refuses before Better Auth is ever called, so this posts
+		 * to Better Auth's own endpoint instead. That is the door a first-time
+		 * Google sign-in comes through — if the create hook were missing, this
+		 * would succeed and the switch would be a screen door.
+		 */
+		const direct = await fetch(`${BASE}/api/auth/sign-up/email`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', origin: BASE },
+			body: JSON.stringify({
+				email: `e2e-${RUN}-backdoor@example.com`,
+				password: 'password123',
+				name: 'E2E Backdoor'
+			})
+		});
+		check(
+			'the auth API itself refuses to create an account',
+			direct.status >= 400,
+			`status=${direct.status}`
+		);
+		const backdoor =
+			await sql`select id from "user" where email = ${`e2e-${RUN}-backdoor@example.com`}`;
+		eq('no account came through the back door', backdoor.length, 0);
+
+		const reopened = await action('/admin/settings?/signups', { enabled: 'true' });
+		check('the operator opens sign-ups again', reopened.type === 'success', describe(reopened));
+		const after = `e2e-${RUN}-after@example.com`;
+		const allowed = await signupRequest({
+			name: 'E2E After',
+			email: after,
+			password: 'password123'
+		});
+		check('an account can be created again', allowed.type === 'redirect', JSON.stringify(allowed));
+		await sql`delete from "user" where email = ${after}`;
 	}
 
 	// ------------------------------- cleanup -------------------------------

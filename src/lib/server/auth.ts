@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
+import { getAppSettings } from '$lib/server/settings';
 
 function createAuth() {
 	const googleClientId = env.GOOGLE_CLIENT_ID;
@@ -51,6 +52,26 @@ function createAuth() {
 				 * authenticated session via `linkSocial`.
 				 */
 				requireLocalEmailVerified: false
+			}
+		},
+		databaseHooks: {
+			user: {
+				create: {
+					/*
+					 * The one place that decides whether a new account may exist.
+					 * Returning false refuses the insert.
+					 *
+					 * It has to live here rather than on the sign-up form because
+					 * every route to a new account converges on this call — the
+					 * email form and a first-time Google sign-in both do — so
+					 * neither can quietly become a second way in.
+					 *
+					 * It does not fire when an existing account links Google, which
+					 * updates a row instead of creating a user. Closing sign-ups
+					 * therefore never locks out somebody who already has an account.
+					 */
+					before: async () => (await getAppSettings()).signupsEnabled
+				}
 			}
 		},
 		...(googleClientId && googleClientSecret
