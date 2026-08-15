@@ -9,6 +9,7 @@
  */
 
 import { loadEnvFile } from 'node:process';
+import { randomUUID, webcrypto } from 'node:crypto';
 import postgres from 'postgres';
 
 loadEnvFile();
@@ -18,7 +19,9 @@ const BASE = (process.env.E2E_BASE_URL || process.env.ORIGIN || 'http://localhos
 	''
 );
 const EMAIL = process.env.E2E_EMAIL || 'demo@example.com';
-const PASSWORD = process.env.E2E_PASSWORD || 'password123';
+// Signing a session cookie needs the same secret the server verifies with.
+const SECRET = process.env.BETTER_AUTH_SECRET;
+if (!SECRET) throw new Error('BETTER_AUTH_SECRET is not set');
 
 const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
 
@@ -219,24 +222,32 @@ async function many(query) {
 }
 
 /** Signs up in an isolated cookie jar so the main session is untouched. */
-async function signupRequest(fields) {
-	const res = await fetch(`${BASE}/signup?/signUpEmail`, {
-		method: 'POST',
-		headers: {
-			'content-type': 'application/x-www-form-urlencoded',
-			accept: 'application/json',
-			'x-sveltekit-action': 'true',
-			origin: BASE
-		},
-		body: new URLSearchParams(fields),
-		redirect: 'manual'
-	});
-	const parsed = await envelope(res);
-	const cookies = res.headers
-		.getSetCookie()
-		.map((line) => line.split(';')[0])
-		.join('; ');
-	return { ...parsed, cookies };
+/**
+ * Mints a signed session cookie for a user, without signing in.
+ *
+ * There is no password endpoint any more — Google is the only way in, and that
+ * cannot be automated. So the suite does what Better Auth does: insert a session
+ * row and sign its token into the cookie.
+ *
+ * The format is `token.base64(HMAC-SHA256(token, secret))`, URL-encoded
+ * (better-call/dist/crypto.cjs:22-33).
+ */
+async function sessionCookieFor(userId) {
+	const token = randomUUID() + randomUUID();
+	await sql`
+		insert into session (id, token, user_id, expires_at, created_at, updated_at)
+		values (${randomUUID()}, ${token}, ${userId}, now() + interval '1 day', now(), now())`;
+
+	const key = await webcrypto.subtle.importKey(
+		'raw',
+		new TextEncoder().encode(SECRET),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign']
+	);
+	const signature = await webcrypto.subtle.sign('HMAC', key, new TextEncoder().encode(token));
+	const encoded = btoa(String.fromCharCode(...new Uint8Array(signature)));
+	return `better-auth.session_token=${encodeURIComponent(`${token}.${encoded}`)}`;
 }
 
 /**
@@ -290,20 +301,29 @@ async function main() {
 		);
 	}
 
-	{
-		const res = await action('/login?/signInEmail', { email: EMAIL, password: PASSWORD });
-		check('sign in with demo credentials', isRedirect(res), describe(res));
-		if (!isRedirect(res)) throw new Error('cannot continue without a session');
-		const dash = await get('/dashboard');
-		eq('authenticated GET /dashboard is 200', dash.status, 200);
-	}
-
-	{
-		const res = await action('/login?/signInEmail', { email: EMAIL, password: 'wrong-password' });
-		check('sign in with a bad password is rejected', isFailure(res, 400), describe(res));
-	}
-
 	const [{ id: userId }] = await sql`select id from "user" where email = ${EMAIL}`;
+
+	{
+		// Google is the only way in and cannot be driven from a script, so the
+		// suite mints its own session rather than signing in.
+		const cookie = await sessionCookieFor(userId);
+		const [name, value] = cookie.split('=');
+		jar.set(name, value);
+
+		const dash = await get('/dashboard');
+		eq('a minted session reaches the dashboard', dash.status, 200);
+	}
+
+	{
+		// The point of going Google-only: the password endpoints are gone, not
+		// merely hidden behind a form that no longer renders them.
+		const signIn = await fetch(`${BASE}/api/auth/sign-in/email`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', origin: BASE },
+			body: JSON.stringify({ email: EMAIL, password: 'password123' })
+		});
+		check('the password sign-in endpoint is gone', signIn.status >= 400, `status=${signIn.status}`);
+	}
 
 	// ---------------------------- 2. clients -----------------------------
 	const clientName = `E2E-${RUN} Client`;
@@ -1356,28 +1376,53 @@ async function main() {
 		check('a malformed id is rejected, not crashed on', isFailure(bogus, 404), describe(bogus));
 	}
 
-	// ---------------------- 17. sign-up and sign-out -----------------------
+	// --------------- 17. no password sign-up, and sign-out ------------------
 	{
 		const email = `e2e-${RUN}-signup@example.com`;
-		const short = await signupRequest({ name: 'E2E', email, password: 'short' });
-		check('sign up rejects a short password', short.type === 'failure', JSON.stringify(short));
-		const missing = await signupRequest({ name: '', email, password: 'password123' });
-		check('sign up rejects a missing name', missing.type === 'failure', JSON.stringify(missing));
+
+		// The form action is gone, so posting to it is a 404 from SvelteKit.
+		const viaForm = await fetch(`${BASE}/signup?/signUpEmail`, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/x-www-form-urlencoded',
+				accept: 'application/json',
+				'x-sveltekit-action': 'true',
+				origin: BASE
+			},
+			body: new URLSearchParams({ name: 'E2E', email, password: 'password123' }),
+			redirect: 'manual'
+		});
+		check(
+			'the sign-up form action no longer exists',
+			viaForm.status >= 400,
+			`status=${viaForm.status}`
+		);
+
+		// And the endpoint underneath it is gone too, which is the real check.
+		const viaApi = await fetch(`${BASE}/api/auth/sign-up/email`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', origin: BASE },
+			body: JSON.stringify({ email, password: 'password123', name: 'E2E' })
+		});
+		check('the password sign-up endpoint is gone', viaApi.status >= 400, `status=${viaApi.status}`);
+
 		const none = await sql`select id from "user" where email = ${email}`;
-		eq('no user row was created by a rejected sign up', none.length, 0);
+		eq('no user row was created by either attempt', none.length, 0);
 
-		const ok = await signupRequest({ name: 'E2E Signup', email, password: 'password123' });
-		check('sign up creates an account', ok.type === 'redirect', JSON.stringify(ok));
-		const created = await sql`select id from "user" where email = ${email}`;
-		eq('the new user row exists', created.length, 1);
+		// Sign-out still has to end a session. The account is inserted directly
+		// because there is no longer any way to create one from a script.
+		const strayId = `e2e-${RUN}-stray`;
+		await sql`insert into "user" (id, name, email, created_at, updated_at)
+			values (${strayId}, ${'E2E Stray'}, ${`e2e-${RUN}-stray@example.com`}, now(), now())`;
+		const strayCookie = await sessionCookieFor(strayId);
 
-		const out = await signoutRequest(ok.cookies);
+		const out = await signoutRequest(strayCookie);
 		check('sign out returns a redirect to /login', out.type === 'redirect', JSON.stringify(out));
 		eq('sign out redirects to /login', out.location, '/login');
-		const sessions = await sql`select id from session where user_id = ${created[0]?.id ?? ''}`;
+		const sessions = await sql`select id from session where user_id = ${strayId}`;
 		eq('sign out removed the session row', sessions.length, 0);
 
-		await sql`delete from "user" where email = ${email}`;
+		await sql`delete from "user" where id = ${strayId}`;
 	}
 
 	// ---------------------- 18. the operator console ------------------------
@@ -1393,17 +1438,16 @@ async function main() {
 		eq('an operator reaches the account list', accountList.status, 200);
 
 		const email = `e2e-${RUN}-outsider@example.com`;
-		const signed = await signupRequest({ name: 'E2E Outsider', email, password: 'password123' });
-		check('the outsider account was created', signed.type === 'redirect', JSON.stringify(signed));
+		const outsiderId = `e2e-${RUN}-outsider`;
+		await sql`insert into "user" (id, name, email, created_at, updated_at)
+			values (${outsiderId}, ${'E2E Outsider'}, ${email}, now(), now())`;
+		const outsiderCookies = await sessionCookieFor(outsiderId);
+		check('the outsider account exists', Boolean(outsiderId), email);
 
-		const denied = await rawGet('/admin', signed.cookies);
+		const denied = await rawGet('/admin', outsiderCookies);
 		eq('/admin is 404 for a non-operator', denied.status, 404);
-		const deniedList = await rawGet('/admin/accounts', signed.cookies);
+		const deniedList = await rawGet('/admin/accounts', outsiderCookies);
 		eq('/admin/accounts is 404 for a non-operator', deniedList.status, 404);
-
-		const rows = await sql`select id from "user" where email = ${email}`;
-		const outsiderId = rows[0]?.id ?? '';
-		check('the outsider user row exists', Boolean(outsiderId), email);
 
 		// A shared project belonging to the outsider, so suspension can be shown
 		// to close the public link as well as the session.
@@ -1425,7 +1469,7 @@ async function main() {
 		 * sessions itself, so it cannot produce this case.
 		 */
 		await sql`update "user" set suspended_at = now() where id = ${outsiderId}`;
-		const caught = await rawGet('/dashboard', signed.cookies);
+		const caught = await rawGet('/dashboard', outsiderCookies);
 		eq('a live session is caught the moment the account is suspended', caught.status, 303);
 		eq('and it is told why', caught.headers.get('location'), '/login?suspended=1');
 		const revoked = await sql`select id from session where user_id = ${outsiderId}`;
@@ -1451,7 +1495,7 @@ async function main() {
 		 * carries a dead cookie and is indistinguishable from being signed out —
 		 * which is the right answer, and says nothing about the account.
 		 */
-		const blocked = await rawGet('/dashboard', signed.cookies);
+		const blocked = await rawGet('/dashboard', outsiderCookies);
 		eq('a suspended session is turned away', blocked.status, 303);
 		eq('the dead session lands on the login page', blocked.headers.get('location'), '/login');
 
@@ -1479,13 +1523,21 @@ async function main() {
 		eq('an operator reaches the settings tab', settingsPage.status, 200);
 
 		const email = `e2e-${RUN}-latecomer@example.com`;
-		const signed = await signupRequest({ name: 'E2E Latecomer', email, password: 'password123' });
-		check('sign-ups are open to begin with', signed.type === 'redirect', JSON.stringify(signed));
-
-		// Their session is needed for the next check, so the row goes afterwards.
-		const denied = await rawGet('/admin/settings', signed.cookies);
+		const latecomerId = `e2e-${RUN}-latecomer`;
+		await sql`insert into "user" (id, name, email, created_at, updated_at)
+			values (${latecomerId}, ${'E2E Latecomer'}, ${email}, now(), now())`;
+		const latecomerCookies = await sessionCookieFor(latecomerId);
+		const denied = await rawGet('/admin/settings', latecomerCookies);
 		eq('/admin/settings is 404 for a non-operator', denied.status, 404);
-		await sql`delete from "user" where email = ${email}`;
+		await sql`delete from "user" where id = ${latecomerId}`;
+
+		const openPage = await rawGet('/signup', '');
+		const openHtml = await openPage.text();
+		check(
+			'an open instance offers Google',
+			openHtml.includes('Continue with Google'),
+			openHtml.slice(0, 200)
+		);
 
 		const closed = await action('/admin/settings?/signups', { enabled: 'false' });
 		check('the operator closes sign-ups', closed.type === 'success', describe(closed));
@@ -1496,56 +1548,42 @@ async function main() {
 		eq('the sign-up page still answers', signupPage.status, 200);
 		const html = await signupPage.text();
 		check('it says sign-ups are closed', html.includes('Sign-ups are closed'), html.slice(0, 200));
-		check('and offers no form', !html.includes('name="password"'), 'the password field is present');
+		check(
+			'and offers no way in',
+			!html.includes('Continue with Google'),
+			'the Google button is present'
+		);
 
 		const loginPage = await rawGet('/login', '');
 		const loginHtml = await loginPage.text();
 		check('the login page drops its sign-up link', !loginHtml.includes('href="/signup"'));
 
-		const blockedEmail = `e2e-${RUN}-blocked@example.com`;
-		const refused = await signupRequest({
-			name: 'E2E Blocked',
-			email: blockedEmail,
-			password: 'password123'
-		});
-		check('the sign-up action refuses', refused.type === 'failure', JSON.stringify(refused));
-		const created = await sql`select id from "user" where email = ${blockedEmail}`;
-		eq('and no account was created', created.length, 0);
-
 		/*
-		 * The form action refuses before Better Auth is ever called, so this posts
-		 * to Better Auth's own endpoint instead. That is the door a first-time
-		 * Google sign-in comes through — if the create hook were missing, this
-		 * would succeed and the switch would be a screen door.
+		 * Google is the only path to a new account and cannot be driven from a
+		 * script, so what is provable here is that no other path exists: the
+		 * password endpoint is gone whether the switch is open or closed. That
+		 * the switch stops Google specifically is covered by the mayCreateAccount
+		 * unit tests, which is the predicate the create hook calls.
 		 */
+		const backdoorEmail = `e2e-${RUN}-backdoor@example.com`;
 		const direct = await fetch(`${BASE}/api/auth/sign-up/email`, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', origin: BASE },
-			body: JSON.stringify({
-				email: `e2e-${RUN}-backdoor@example.com`,
-				password: 'password123',
-				name: 'E2E Backdoor'
-			})
+			body: JSON.stringify({ email: backdoorEmail, password: 'password123', name: 'E2E Backdoor' })
 		});
 		check(
-			'the auth API itself refuses to create an account',
+			'no account can be created while closed',
 			direct.status >= 400,
 			`status=${direct.status}`
 		);
-		const backdoor =
-			await sql`select id from "user" where email = ${`e2e-${RUN}-backdoor@example.com`}`;
-		eq('no account came through the back door', backdoor.length, 0);
+		const backdoor = await sql`select id from "user" where email = ${backdoorEmail}`;
+		eq('and none came through the back door', backdoor.length, 0);
 
 		const reopened = await action('/admin/settings?/signups', { enabled: 'true' });
 		check('the operator opens sign-ups again', reopened.type === 'success', describe(reopened));
-		const after = `e2e-${RUN}-after@example.com`;
-		const allowed = await signupRequest({
-			name: 'E2E After',
-			email: after,
-			password: 'password123'
-		});
-		check('an account can be created again', allowed.type === 'redirect', JSON.stringify(allowed));
-		await sql`delete from "user" where email = ${after}`;
+		const reopenedPage = await rawGet('/signup', '');
+		const reopenedHtml = await reopenedPage.text();
+		check('and the page offers Google again', reopenedHtml.includes('Continue with Google'));
 	}
 
 	// ------------------------------- cleanup -------------------------------

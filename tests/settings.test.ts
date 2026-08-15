@@ -1,10 +1,30 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { mayCreateAccount } from '$lib/server/settings';
 
 /**
  * The instance settings row: one row, defaults when it is missing, and the
  * sign-up switch. Runs against the development database and skips when
  * DATABASE_URL is absent, matching the other integration suites.
  */
+describe('mayCreateAccount', () => {
+	it('admits a verified address while sign-ups are open', () => {
+		expect(mayCreateAccount({ signupsEnabled: true }, { emailVerified: true })).toBe(true);
+	});
+
+	it('refuses an unverified address even when sign-ups are open', () => {
+		// Google says it will not vouch for the address, and this app has no way
+		// to prove it either — so whoever is signing in may not own it.
+		expect(mayCreateAccount({ signupsEnabled: true }, { emailVerified: false })).toBe(false);
+		expect(mayCreateAccount({ signupsEnabled: true }, { emailVerified: null })).toBe(false);
+		expect(mayCreateAccount({ signupsEnabled: true }, {})).toBe(false);
+	});
+
+	it('refuses everyone while sign-ups are closed', () => {
+		expect(mayCreateAccount({ signupsEnabled: false }, { emailVerified: true })).toBe(false);
+		expect(mayCreateAccount({ signupsEnabled: false }, { emailVerified: false })).toBe(false);
+	});
+});
+
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!hasDatabase)('instance settings', async () => {

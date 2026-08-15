@@ -45,6 +45,24 @@ export async function getAppSettings(): Promise<AppSettings> {
 	return rows[0] ?? DEFAULTS;
 }
 
+/**
+ * The whole rule for who may become an account here, in one predicate.
+ *
+ * Both halves matter. The switch is the operator's; the verification is
+ * Google's — this app has no mailer, so it can never prove an address itself,
+ * and an unverified address is one somebody else may actually own.
+ *
+ * Kept pure and separate from the Better Auth hook that calls it so it can be
+ * tested directly: `$lib/server/auth` cannot be imported outside SvelteKit.
+ */
+export function mayCreateAccount(
+	settings: Pick<AppSettings, 'signupsEnabled'>,
+	candidate: { emailVerified?: boolean | null }
+): boolean {
+	if (!settings.signupsEnabled) return false;
+	return candidate.emailVerified === true;
+}
+
 /** Opens or closes sign-ups, recording which operator did it. */
 export async function setSignupsEnabled(enabled: boolean, operatorEmail: string): Promise<void> {
 	// Upsert rather than update: the row does not exist until the first change.
