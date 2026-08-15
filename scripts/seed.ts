@@ -25,6 +25,16 @@ if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
 const sql = postgres(DATABASE_URL, { max: 1 });
 const db = drizzle(sql, { schema });
 
+/*
+ * A Better Auth instance of its own, deliberately separate from the app's.
+ *
+ * The app is Google-only now, so it has no way to create an account from a
+ * script. This keeps the email path enabled purely to insert the demo user with
+ * a correctly shaped credential row. The password it sets can no longer be used
+ * to sign in — the app exposes no password endpoint — so the demo account is
+ * reached by tests through a minted session cookie, and by a human by linking
+ * Google to it.
+ */
 const auth = betterAuth({
 	baseURL: process.env.ORIGIN ?? 'http://localhost:5173',
 	secret: process.env.BETTER_AUTH_SECRET ?? 'dev-secret',

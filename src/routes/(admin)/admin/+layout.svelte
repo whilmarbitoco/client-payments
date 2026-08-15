@@ -8,7 +8,8 @@
 
 	const nav = [
 		{ href: '/admin', label: 'Overview' },
-		{ href: '/admin/accounts', label: 'Accounts' }
+		{ href: '/admin/accounts', label: 'Accounts' },
+		{ href: '/admin/settings', label: 'Settings' }
 	];
 
 	function isActive(href: string): boolean {

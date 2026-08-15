@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
+import { randomUUID, webcrypto } from 'node:crypto';
+import postgres from 'postgres';
 import { chromium } from 'playwright-core';
 
 /**
@@ -16,7 +18,11 @@ if (existsSync('.env')) loadEnvFile('.env');
 
 const BASE = process.env.RESPONSIVE_BASE ?? 'http://localhost:5173';
 const EMAIL = process.env.RESPONSIVE_EMAIL ?? 'demo@example.com';
-const PASSWORD = process.env.RESPONSIVE_PASSWORD ?? 'password123';
+// Google is the only way in and cannot be automated, so the audit mints a
+// session cookie the same way scripts/e2e.mjs does.
+const SECRET = process.env.BETTER_AUTH_SECRET;
+if (!SECRET) throw new Error('BETTER_AUTH_SECRET is not set');
+const sql = postgres(process.env.DATABASE_URL, { max: 2, onnotice: () => {} });
 const SHOTS = process.argv.includes('--shots');
 
 const WIDTHS = [320, 375, 768];
@@ -90,16 +96,38 @@ const browser = await chromium.launch({ channel: 'chrome' });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await context.newPage();
 
-// Submitting before hydration lands races the enhanced form, so let it settle.
-await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
-await page.fill('#email', EMAIL);
-await page.fill('#password', PASSWORD);
-// A cold dev server compiles the route on the first POST, so this is patient.
-await Promise.all([
-	page.waitForURL('**/dashboard', { timeout: 90000 }),
-	page.click('button[type=submit]')
+/**
+ * Inserts a session row and signs its token into the cookie Better Auth would
+ * have set: `token.base64(HMAC-SHA256(token, secret))`, URL-encoded.
+ */
+async function sessionCookieValue(userId) {
+	const token = randomUUID() + randomUUID();
+	await sql`
+		insert into session (id, token, user_id, expires_at, created_at, updated_at)
+		values (${randomUUID()}, ${token}, ${userId}, now() + interval '1 day', now(), now())`;
+	const key = await webcrypto.subtle.importKey(
+		'raw',
+		new TextEncoder().encode(SECRET),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign']
+	);
+	const signature = await webcrypto.subtle.sign('HMAC', key, new TextEncoder().encode(token));
+	const encoded = btoa(String.fromCharCode(...new Uint8Array(signature)));
+	return encodeURIComponent(`${token}.${encoded}`);
+}
+
+const [operator] = await sql`select id from "user" where email = ${EMAIL}`;
+if (!operator) throw new Error(`no user ${EMAIL}: run npm run db:seed`);
+await context.addCookies([
+	{
+		name: 'better-auth.session_token',
+		value: await sessionCookieValue(operator.id),
+		url: BASE
+	}
 ]);
-await page.waitForLoadState('networkidle');
+
+await page.goto(`${BASE}/dashboard`, { waitUntil: 'networkidle' });
 
 /** Dev-server navigations occasionally abort mid-flight; one retry settles it. */
 async function visit(url) {
@@ -182,6 +210,7 @@ const routes = [
 	'/settings',
 	accountId && '/admin',
 	accountId && '/admin/accounts',
+	accountId && '/admin/settings',
 	accountId && `/admin/accounts/${accountId}`
 ].filter(Boolean);
 
@@ -253,6 +282,7 @@ if (projectId && shareToken) {
 }
 
 await browser.close();
+await sql.end({ timeout: 5 });
 
 console.log(`\n${failures === 0 ? 'no layout problems found' : failures + ' problem(s) found'}`);
 process.exit(failures === 0 ? 0 : 1);

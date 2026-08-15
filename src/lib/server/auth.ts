@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { db } from '$lib/server/db';
+import { getAppSettings, mayCreateAccount } from '$lib/server/settings';
 
 function createAuth() {
 	const googleClientId = env.GOOGLE_CLIENT_ID;
@@ -13,7 +14,16 @@ function createAuth() {
 		baseURL: env.ORIGIN,
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg' }),
-		emailAndPassword: { enabled: true },
+		/*
+		 * Google is the only way in. Disabling this removes `/sign-up/email` and
+		 * `/sign-in/email` from the API entirely, not just the forms above them,
+		 * so there is no password endpoint left to attack or to leak through.
+		 *
+		 * The trade is deliberate: this app has no mailer, so it could never
+		 * verify an address, reset a forgotten password, or tell a real owner
+		 * from someone who guessed. Google does all three.
+		 */
+		emailAndPassword: { enabled: false },
 		user: {
 			additionalFields: {
 				/*
@@ -51,6 +61,23 @@ function createAuth() {
 				 * authenticated session via `linkSocial`.
 				 */
 				requireLocalEmailVerified: false
+			}
+		},
+		databaseHooks: {
+			user: {
+				create: {
+					/*
+					 * The one place that decides whether a new account may exist:
+					 * the operator's sign-up switch, and Google's word that the
+					 * address is verified. Returning false refuses the insert.
+					 *
+					 * It does not fire when an existing account links Google, which
+					 * updates a row instead of creating a user — so neither closing
+					 * sign-ups nor the verification rule can lock out somebody who
+					 * already has an account.
+					 */
+					before: async (user) => mayCreateAccount(await getAppSettings(), user)
+				}
 			}
 		},
 		...(googleClientId && googleClientSecret
