@@ -15,6 +15,24 @@ function createAuth() {
 		secret: env.BETTER_AUTH_SECRET,
 		database: drizzleAdapter(db, { provider: 'pg' }),
 		/*
+		 * Better Auth's own limiter, in front of the app-level one in
+		 * hooks.server.ts. Enabled in every environment (it defaults to
+		 * production only) so the auth endpoints are covered in dev and tests
+		 * too, and stored in memory to match the app limiter's reasoning — a
+		 * per-request database write would be its own amplification.
+		 */
+		rateLimit: {
+			enabled: true,
+			storage: 'memory',
+			window: 60,
+			max: 60,
+			customRules: {
+				// The credential-bearing endpoints get a tighter ceiling.
+				'/sign-in/social': { window: 60, max: 15 },
+				'/callback/:id': { window: 60, max: 15 }
+			}
+		},
+		/*
 		 * Google is the only way in. Disabling this removes `/sign-up/email` and
 		 * `/sign-in/email` from the API entirely, not just the forms above them,
 		 * so there is no password endpoint left to attack or to leak through.

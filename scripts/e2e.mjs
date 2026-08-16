@@ -1586,6 +1586,40 @@ async function main() {
 		check('and the page offers Google again', reopenedHtml.includes('Continue with Google'));
 	}
 
+	// ---------------------- 20. security surface ----------------------------
+	{
+		// The hardening headers must be on an ordinary response.
+		const res = await rawGet('/login', '');
+		const csp = res.headers.get('content-security-policy');
+		check('a Content-Security-Policy is sent', Boolean(csp), String(csp));
+		check(
+			'scripts are locked to same-origin without unsafe-inline',
+			Boolean(csp) && /script-src 'self'/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp),
+			String(csp)
+		);
+		check('the app refuses to be framed', res.headers.get('x-frame-options') === 'DENY');
+		eq('content-type sniffing is off', res.headers.get('x-content-type-options'), 'nosniff');
+		check('a referrer policy is set', Boolean(res.headers.get('referrer-policy')));
+
+		/*
+		 * The rate limiter. The share endpoint has the lowest ceiling, so a short
+		 * burst from one address trips it — and a 429 must carry Retry-After so a
+		 * well-behaved client knows to back off. The default limit is generous
+		 * (30/min), so this fires enough requests to cross it.
+		 */
+		let sawLimit = false;
+		let retryAfter = null;
+		for (let i = 0; i < 40 && !sawLimit; i++) {
+			const hit = await rawGet(`/p/e2e-${RUN}-miss-${i}`, '');
+			if (hit.status === 429) {
+				sawLimit = true;
+				retryAfter = hit.headers.get('retry-after');
+			}
+		}
+		check('a burst of requests is rate limited', sawLimit, 'no 429 after 40 requests');
+		check('the 429 tells the client when to retry', Boolean(retryAfter), String(retryAfter));
+	}
+
 	// ------------------------------- cleanup -------------------------------
 	await cleanup();
 	{
