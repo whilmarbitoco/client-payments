@@ -1634,6 +1634,18 @@ async function main() {
 		}
 		check('a burst of requests is rate limited', sawLimit, 'no 429 after 40 requests');
 		check('the 429 tells the client when to retry', Boolean(retryAfter), String(retryAfter));
+
+		/*
+		 * The health check is exempt: it comes from inside the container with no
+		 * forwarded address, and rate limiting it would only starve the probe.
+		 * A burst of them must never draw a 429.
+		 */
+		let healthOk = true;
+		for (let i = 0; i < 40; i++) {
+			const probe = await rawGet('/healthz', '');
+			if (probe.status !== 200) healthOk = false;
+		}
+		check('the health check is never rate limited', healthOk, 'a /healthz probe was not 200');
 	}
 
 	// ------------------------------- cleanup -------------------------------

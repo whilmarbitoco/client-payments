@@ -18,6 +18,25 @@ import { env } from '$env/dynamic/private';
  * window is a minute, and a Dokploy deploy runs a single app container.
  */
 
+/**
+ * Picks the client IP from a configured trusted header, if one is set.
+ *
+ * Returns null when no header is configured or it is absent, so the caller
+ * falls back to the proxy's forwarded address. Only used when the operator has
+ * named a header a trusted upstream (a CDN) sets — otherwise nothing here runs,
+ * and a client cannot spoof its way to a fresh rate-limit bucket.
+ */
+export function clientIpFromHeader(
+	get: (name: string) => string | null,
+	headerName: string | undefined
+): string | null {
+	if (!headerName) return null;
+	const raw = get(headerName);
+	if (!raw) return null;
+	// A forwarded list is "client, proxy1, proxy2" — the client comes first.
+	return raw.split(',')[0]?.trim() || null;
+}
+
 export interface RateRule {
 	/** Window length in seconds. */
 	readonly windowSeconds: number;

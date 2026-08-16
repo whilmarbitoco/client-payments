@@ -34,6 +34,18 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Comma-separated operator emails. Unset means /admin exists for nobody.
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      # Client IP for rate limiting. By default the app trusts the address
+      # Traefik forwards, which is the real client for the standard single-proxy
+      # Dokploy setup. Set CLIENT_IP_HEADER only when a CDN sits in FRONT of
+      # Traefik (e.g. Cloudflare's cf-connecting-ip); it names the header the app
+      # then trusts as the client IP. XFF_DEPTH tells adapter-node how many
+      # proxies front the app when reading X-Forwarded-For (1 = just Traefik).
+      #
+      # Note: making Traefik itself trust an upstream proxy's X-Forwarded-* is an
+      # entrypoint setting (forwardedHeaders.trustedIPs) in Dokploy's Traefik
+      # config, not a per-service label — it cannot live in this file.
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+      XFF_DEPTH: ${XFF_DEPTH:-1}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://payments-minio:9000}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-client-payments}
