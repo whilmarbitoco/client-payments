@@ -1,18 +1,44 @@
 import type { Handle } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { building } from '$app/environment';
+import { env } from '$env/dynamic/private';
 import { auth } from '$lib/server/auth';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { appTimeZone } from '$lib/server/time';
 import { revokeSuspendedSessions } from '$lib/server/suspension';
 import {
 	RULES,
+	clientIpFromHeader,
 	isTokenLockedOut,
 	limit,
 	recordTokenMiss,
 	type RateResult
 } from '$lib/server/rate-limit';
 import { applySecurityHeaders } from '$lib/server/security-headers';
+
+/**
+ * The address to key rate limiting on.
+ *
+ * When the operator has named a trusted client-IP header (a CDN in front of
+ * Dokploy's Traefik sets one), that wins. Otherwise the forwarded address
+ * Traefik rewrites onto every request — the correct value for the default
+ * single-proxy deploy. `getClientAddress()` throws when `ADDRESS_HEADER` is set
+ * but the header is absent, which is exactly the internal health check, so it
+ * is caught and degraded to a shared bucket rather than a 500.
+ */
+function clientIp(event: RequestEvent): string {
+	const fromHeader = clientIpFromHeader(
+		(name) => event.request.headers.get(name),
+		env.CLIENT_IP_HEADER
+	);
+	if (fromHeader) return fromHeader;
+	try {
+		return event.getClientAddress();
+	} catch {
+		return 'unknown';
+	}
+}
 
 /** A uniform 429 with the Retry-After the limiter computed. */
 function tooMany(result: RateResult): Response {
@@ -34,8 +60,12 @@ function tooMany(result: RateResult): Response {
  */
 const handleRateLimit: Handle = async ({ event, resolve }) => {
 	const { pathname } = event.url;
-	// Behind Dokploy this resolves the forwarded client address (ADDRESS_HEADER).
-	const ip = event.getClientAddress();
+
+	// The container's own health check hits this from inside, never through the
+	// proxy, so it carries no forwarded address — and it needs no limiting.
+	if (pathname === '/healthz') return resolve(event);
+
+	const ip = clientIp(event);
 
 	if (pathname.startsWith('/api/auth')) {
 		const result = limit('auth', ip, RULES.auth);

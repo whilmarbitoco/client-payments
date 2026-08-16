@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
 	TOKEN_LOCKOUT,
 	__resetRateLimitState,
+	clientIpFromHeader,
 	hit,
 	isTokenLockedOut,
 	limit,
@@ -70,6 +71,37 @@ describe('limit', () => {
 		const strict = { perIp: { windowSeconds: 60, max: 1 }, global: { windowSeconds: 60, max: 1 } };
 		expect(limit('auth', '1.1.1.1', strict, 0).allowed).toBe(true);
 		expect(limit('share', '1.1.1.1', strict, 0).allowed).toBe(true);
+	});
+});
+
+describe('clientIpFromHeader', () => {
+	const headers = (map: Record<string, string>) => (name: string) => map[name] ?? null;
+
+	it('returns null when no header is configured', () => {
+		expect(clientIpFromHeader(headers({ 'cf-connecting-ip': '5.6.7.8' }), undefined)).toBeNull();
+	});
+
+	it('returns null when the configured header is absent', () => {
+		expect(clientIpFromHeader(headers({}), 'cf-connecting-ip')).toBeNull();
+	});
+
+	it('reads a single address', () => {
+		expect(clientIpFromHeader(headers({ 'cf-connecting-ip': '5.6.7.8' }), 'cf-connecting-ip')).toBe(
+			'5.6.7.8'
+		);
+	});
+
+	it('takes the client — the first entry — from a forwarded list', () => {
+		expect(
+			clientIpFromHeader(
+				headers({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1, 10.0.0.2' }),
+				'x-forwarded-for'
+			)
+		).toBe('1.2.3.4');
+	});
+
+	it('returns null for a present-but-empty header', () => {
+		expect(clientIpFromHeader(headers({ 'x-real-ip': '  ' }), 'x-real-ip')).toBeNull();
 	});
 });
 
