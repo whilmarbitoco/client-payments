@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { isAdminEmail } from '$lib/server/admin';
+import { getFlashMessage } from '$lib/server/flash';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = (event) => {
@@ -11,5 +12,5 @@ export const load: LayoutServerLoad = (event) => {
 	 */
 	if (!isAdminEmail(event.locals.user.email)) throw error(404, 'Not found');
 
-	return { user: event.locals.user };
+	return { user: event.locals.user, flash: getFlashMessage(event) };
 };

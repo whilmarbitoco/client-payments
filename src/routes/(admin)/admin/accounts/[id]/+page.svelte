@@ -16,9 +16,16 @@
 	let showSuspend = $state(false);
 	let typedEmail = $state('');
 
-	// Convenience only: the server checks the typed value again.
+	// Delete has its own typed value so confirming one action never arms the other.
+	let showDelete = $state(false);
+	let deleteTypedEmail = $state('');
+
+	// Convenience only: the server checks the typed value again in every case.
 	const emailMatches = $derived(
 		typedEmail.trim().toLowerCase() === account.email.trim().toLowerCase()
+	);
+	const deleteMatches = $derived(
+		deleteTypedEmail.trim().toLowerCase() === account.email.trim().toLowerCase()
 	);
 
 	const providerLabels: Record<string, string> = {
@@ -143,6 +150,22 @@
 	</SectionCard>
 </div>
 
+<div class="mt-5">
+	<SectionCard title="Danger zone" description="Deletion cannot be undone.">
+		<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-5">
+			<div class="min-w-0">
+				<p class="text-sm font-medium text-gray-900">Delete this account</p>
+				<p class="mt-0.5 text-sm text-gray-500">
+					Removes the account and every client, project, payment and file it owns. There is no undo.
+				</p>
+			</div>
+			<button type="button" class="btn-danger shrink-0" onclick={() => (showDelete = true)}>
+				Delete account
+			</button>
+		</div>
+	</SectionCard>
+</div>
+
 <Modal
 	bind:open={showSuspend}
 	title="Suspend account"
@@ -177,6 +200,45 @@
 		<div class="flex justify-end gap-2">
 			<button type="button" class="btn-quiet" onclick={() => (showSuspend = false)}>Cancel</button>
 			<button type="submit" class="btn-danger" disabled={!emailMatches}>Suspend account</button>
+		</div>
+	</form>
+</Modal>
+
+<Modal
+	bind:open={showDelete}
+	title="Delete account"
+	description="This permanently removes the account and everything it owns — clients, projects, payments and files. It cannot be undone."
+	size="sm"
+>
+	<form
+		method="POST"
+		action="?/delete"
+		use:enhanceFeedback={{
+			onSuccess: () => {
+				showDelete = false;
+				deleteTypedEmail = '';
+			}
+		}}
+		class="space-y-4"
+	>
+		<div>
+			<label for="confirm-delete-email" class="mb-1 block text-sm font-medium text-gray-700">
+				Type <span class="num font-semibold text-gray-900">{account.email}</span> to confirm
+			</label>
+			<input
+				id="confirm-delete-email"
+				name="email"
+				type="text"
+				autocomplete="off"
+				bind:value={deleteTypedEmail}
+				class="field"
+			/>
+		</div>
+		<div class="flex justify-end gap-2">
+			<button type="button" class="btn-quiet" onclick={() => (showDelete = false)}>Cancel</button>
+			<button type="submit" class="btn-danger" disabled={!deleteMatches}>
+				Permanently delete
+			</button>
 		</div>
 	</form>
 </Modal>

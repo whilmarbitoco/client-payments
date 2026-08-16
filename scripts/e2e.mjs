@@ -1513,8 +1513,24 @@ async function main() {
 		const sharedAgain = await rawGet(`/p/${token}`, '');
 		eq('the share link resolves again', sharedAgain.status, 200);
 
-		await sql`delete from clients where id = ${outsiderClient.id}`;
-		await sql`delete from "user" where id = ${outsiderId}`;
+		// Deletion. A mismatched email is refused and changes nothing.
+		const badDelete = await action(`/admin/accounts/${outsiderId}?/delete`, {
+			email: 'not-the-right@example.com'
+		});
+		check('deleting refuses a mismatched email', isFailure(badDelete, 400), describe(badDelete));
+		const stillThere = await sql`select id from "user" where id = ${outsiderId}`;
+		eq('a refused delete left the account in place', stillThere.length, 1);
+
+		// The real delete redirects to the account list and takes everything with it.
+		const deleted = await action(`/admin/accounts/${outsiderId}?/delete`, { email });
+		check('the operator deletes the account', deleted.type === 'redirect', describe(deleted));
+		eq('and is sent back to the account list', deleted.location, '/admin/accounts');
+		const goneUser = await sql`select id from "user" where id = ${outsiderId}`;
+		eq('the account row is gone', goneUser.length, 0);
+		const goneClient = await sql`select id from clients where id = ${outsiderClient.id}`;
+		eq('and its client cascaded away', goneClient.length, 0);
+		const goneShare = await rawGet(`/p/${token}`, '');
+		eq('and its share link no longer resolves', goneShare.status, 404);
 	}
 
 	// ------------------- 19. the sign-up switch -----------------------------
@@ -1584,6 +1600,40 @@ async function main() {
 		const reopenedPage = await rawGet('/signup', '');
 		const reopenedHtml = await reopenedPage.text();
 		check('and the page offers Google again', reopenedHtml.includes('Continue with Google'));
+	}
+
+	// ---------------------- 20. security surface ----------------------------
+	{
+		// The hardening headers must be on an ordinary response.
+		const res = await rawGet('/login', '');
+		const csp = res.headers.get('content-security-policy');
+		check('a Content-Security-Policy is sent', Boolean(csp), String(csp));
+		check(
+			'scripts are locked to same-origin without unsafe-inline',
+			Boolean(csp) && /script-src 'self'/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp),
+			String(csp)
+		);
+		check('the app refuses to be framed', res.headers.get('x-frame-options') === 'DENY');
+		eq('content-type sniffing is off', res.headers.get('x-content-type-options'), 'nosniff');
+		check('a referrer policy is set', Boolean(res.headers.get('referrer-policy')));
+
+		/*
+		 * The rate limiter. The share endpoint has the lowest ceiling, so a short
+		 * burst from one address trips it — and a 429 must carry Retry-After so a
+		 * well-behaved client knows to back off. The default limit is generous
+		 * (30/min), so this fires enough requests to cross it.
+		 */
+		let sawLimit = false;
+		let retryAfter = null;
+		for (let i = 0; i < 40 && !sawLimit; i++) {
+			const hit = await rawGet(`/p/e2e-${RUN}-miss-${i}`, '');
+			if (hit.status === 429) {
+				sawLimit = true;
+				retryAfter = hit.headers.get('retry-after');
+			}
+		}
+		check('a burst of requests is rate limited', sawLimit, 'no 429 after 40 requests');
+		check('the 429 tells the client when to retry', Boolean(retryAfter), String(retryAfter));
 	}
 
 	// ------------------------------- cleanup -------------------------------

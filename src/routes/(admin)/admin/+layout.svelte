@@ -3,8 +3,15 @@
 	import { page } from '$app/state';
 	import Toast from '$lib/components/Toast.svelte';
 	import Confirm from '$lib/components/Confirm.svelte';
+	import { toast } from '$lib/stores/toast';
 
 	let { children, data } = $props();
+
+	// A deleted account redirects here with a flash; surface it as a toast, the
+	// same way the main app shell does.
+	$effect(() => {
+		if (data.flash) toast(data.flash, 'success');
+	});
 
 	const nav = [
 		{ href: '/admin', label: 'Overview' },

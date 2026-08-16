@@ -24,6 +24,7 @@ import {
 	user
 } from '$lib/server/db/schema';
 import { calculateProjectFinancials } from '$lib/finance';
+import { deleteFile } from '$lib/server/storage';
 
 /**
  * Decides who may reach the operator console.
@@ -350,5 +351,64 @@ export async function reinstateUser(userId: string): Promise<'ok' | 'not_found'>
 	const rows = await db.select({ id: user.id }).from(user).where(eq(user.id, userId)).limit(1);
 	if (!rows[0]) return 'not_found';
 	await db.update(user).set({ suspendedAt: null }).where(eq(user.id, userId));
+	return 'ok';
+}
+
+// -------------------------------- Deletion ---------------------------------
+
+export type DeleteAccountResult = 'ok' | 'not_found' | 'email_mismatch' | 'is_admin';
+
+/**
+ * Permanently deletes an account and everything it owns.
+ *
+ * The database does most of the work: every table hangs off `user` by a
+ * cascading foreign key, so removing the row takes clients, projects, payments,
+ * files, notes, activity, sessions and OAuth links with it. What does not
+ * cascade is the file *blobs* in object storage — those are keyed outside the
+ * database — so their keys are gathered first and purged after the row is gone.
+ *
+ * Irreversible, so it is guarded the same way suspension is: `expectedEmail` is
+ * what the operator typed, re-checked here rather than trusted to the browser,
+ * and an operator account cannot be deleted at all.
+ */
+export async function deleteAccount(
+	userId: string,
+	expectedEmail: string
+): Promise<DeleteAccountResult> {
+	const rows = await db
+		.select({ id: user.id, email: user.email })
+		.from(user)
+		.where(eq(user.id, userId))
+		.limit(1);
+	const target = rows[0];
+	if (!target) return 'not_found';
+	if (expectedEmail.trim().toLowerCase() !== target.email.toLowerCase()) return 'email_mismatch';
+
+	// Deleting an operator would let the console erase its own keeper, and the
+	// allowlist lives outside the database, so this must never be possible.
+	if (isAdminEmail(target.email)) return 'is_admin';
+
+	// Read the storage keys while the file rows still exist; the cascade is about
+	// to remove them.
+	const fileRows = await db
+		.select({ key: files.storageKey })
+		.from(files)
+		.innerJoin(projects, eq(files.projectId, projects.id))
+		.innerJoin(clients, eq(projects.clientId, clients.id))
+		.where(eq(clients.userId, userId));
+
+	await db.delete(user).where(eq(user.id, userId));
+
+	// Best-effort, and deliberately after the row is gone: the database is the
+	// source of truth, so a storage hiccup here must not leave a half-deleted
+	// account behind. A leftover object is harmless; a resurrected account is not.
+	for (const { key } of fileRows) {
+		try {
+			await deleteFile(key);
+		} catch {
+			// Already gone, or storage is unreachable. The account is deleted either way.
+		}
+	}
+
 	return 'ok';
 }
