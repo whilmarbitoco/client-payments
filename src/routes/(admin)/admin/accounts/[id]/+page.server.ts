@@ -1,5 +1,6 @@
-import { error, fail } from '@sveltejs/kit';
-import { getAccount, reinstateUser, suspendUser } from '$lib/server/admin';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { deleteAccount, getAccount, reinstateUser, suspendUser } from '$lib/server/admin';
+import { setFlashMessage } from '$lib/server/flash';
 import { formObject } from '$lib/validation/forms';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -34,5 +35,26 @@ export const actions: Actions = {
 		const result = await reinstateUser(event.params.id);
 		if (result === 'not_found') return fail(404, { message: 'That account no longer exists.' });
 		return { success: true };
+	},
+
+	delete: async (event) => {
+		const data = formObject(await event.request.formData());
+		const typed = typeof data.email === 'string' ? data.email : '';
+
+		const result = await deleteAccount(event.params.id, typed);
+		if (result === 'not_found') return fail(404, { message: 'That account no longer exists.' });
+		if (result === 'email_mismatch') {
+			return fail(400, { message: 'The email you typed does not match this account.' });
+		}
+		if (result === 'is_admin') {
+			return fail(400, {
+				message: 'That account is an operator. Remove it from ADMIN_EMAILS first.'
+			});
+		}
+
+		// The account is gone, so there is no detail page to return to. Land on
+		// the list with a flash — the account simply will not be there.
+		setFlashMessage(event, 'Account permanently deleted.');
+		throw redirect(303, '/admin/accounts');
 	}
 };

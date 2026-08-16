@@ -1513,8 +1513,24 @@ async function main() {
 		const sharedAgain = await rawGet(`/p/${token}`, '');
 		eq('the share link resolves again', sharedAgain.status, 200);
 
-		await sql`delete from clients where id = ${outsiderClient.id}`;
-		await sql`delete from "user" where id = ${outsiderId}`;
+		// Deletion. A mismatched email is refused and changes nothing.
+		const badDelete = await action(`/admin/accounts/${outsiderId}?/delete`, {
+			email: 'not-the-right@example.com'
+		});
+		check('deleting refuses a mismatched email', isFailure(badDelete, 400), describe(badDelete));
+		const stillThere = await sql`select id from "user" where id = ${outsiderId}`;
+		eq('a refused delete left the account in place', stillThere.length, 1);
+
+		// The real delete redirects to the account list and takes everything with it.
+		const deleted = await action(`/admin/accounts/${outsiderId}?/delete`, { email });
+		check('the operator deletes the account', deleted.type === 'redirect', describe(deleted));
+		eq('and is sent back to the account list', deleted.location, '/admin/accounts');
+		const goneUser = await sql`select id from "user" where id = ${outsiderId}`;
+		eq('the account row is gone', goneUser.length, 0);
+		const goneClient = await sql`select id from clients where id = ${outsiderClient.id}`;
+		eq('and its client cascaded away', goneClient.length, 0);
+		const goneShare = await rawGet(`/p/${token}`, '');
+		eq('and its share link no longer resolves', goneShare.status, 404);
 	}
 
 	// ------------------- 19. the sign-up switch -----------------------------

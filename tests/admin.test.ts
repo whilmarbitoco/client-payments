@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import { isAdminEmail } from '$lib/server/admin';
 
@@ -59,8 +59,9 @@ const hasDatabase = Boolean(process.env.DATABASE_URL);
 describe.skipIf(!hasDatabase)('operator console', async () => {
 	const { db } = await import('$lib/server/db');
 	const { clients, session, user } = await import('$lib/server/db/schema');
-	const { getAccount, listAccounts, reinstateUser, suspendUser } =
+	const { deleteAccount, getAccount, listAccounts, reinstateUser, suspendUser } =
 		await import('$lib/server/admin');
+	const { projects } = await import('$lib/server/db/schema');
 	const { isUserSuspended } = await import('$lib/server/suspension');
 	const { createProject } = await import('$lib/server/projects');
 	const { recordPayment } = await import('$lib/server/payments');
@@ -228,6 +229,73 @@ describe.skipIf(!hasDatabase)('operator console', async () => {
 		it('reports a missing account rather than throwing', async () => {
 			expect(await suspendUser('no-such-user', 'nobody@example.test')).toBe('not_found');
 			expect(await reinstateUser('no-such-user')).toBe('not_found');
+		});
+	});
+
+	describe('deletion', () => {
+		// Deletion is destructive, so each case gets a throwaway victim with a
+		// client and project — never the shared subject the other suites reuse.
+		let victimId = '';
+		let victimEmail = '';
+		let victimClientId = '';
+
+		beforeEach(async () => {
+			victimId = `test-victim-${randomUUID()}`;
+			victimEmail = `${victimId}@example.test`;
+			await db.insert(user).values({ id: victimId, name: 'Victim', email: victimEmail });
+			const [victimClient] = await db
+				.insert(clients)
+				.values({ userId: victimId, name: 'Victim Client' })
+				.returning();
+			victimClientId = victimClient.id;
+			await createProject(victimId, {
+				project: {
+					clientId: victimClientId,
+					name: 'Victim Project',
+					description: null,
+					startDate: null,
+					agreedDeliveryDate: null,
+					actualCompletionDate: null,
+					status: 'ACTIVE'
+				},
+				items: [{ name: 'Work', description: null, quantity: 1, unitPrice: 500_000 }],
+				adjustments: [],
+				milestones: [],
+				schedules: []
+			});
+		});
+
+		afterEach(async () => {
+			// Harmless if the test already deleted the victim.
+			await db.delete(user).where(eq(user.id, victimId));
+		});
+
+		it('refuses a mismatched email and leaves everything intact', async () => {
+			expect(await deleteAccount(victimId, 'wrong@example.test')).toBe('email_mismatch');
+			expect((await db.select().from(user).where(eq(user.id, victimId))).length).toBe(1);
+		});
+
+		it('refuses to delete an operator', async () => {
+			process.env.ADMIN_EMAILS = victimEmail;
+			try {
+				expect(await deleteAccount(victimId, victimEmail)).toBe('is_admin');
+				expect((await db.select().from(user).where(eq(user.id, victimId))).length).toBe(1);
+			} finally {
+				process.env.ADMIN_EMAILS = 'nobody-here@example.test';
+			}
+		});
+
+		it('deletes the account and cascades its clients and projects', async () => {
+			expect(await deleteAccount(victimId, victimEmail)).toBe('ok');
+			expect(await db.select().from(user).where(eq(user.id, victimId))).toEqual([]);
+			expect(await db.select().from(clients).where(eq(clients.id, victimClientId))).toEqual([]);
+			expect(await db.select().from(projects).where(eq(projects.clientId, victimClientId))).toEqual(
+				[]
+			);
+		});
+
+		it('reports a missing account rather than throwing', async () => {
+			expect(await deleteAccount('no-such-user', 'nobody@example.test')).toBe('not_found');
 		});
 	});
 });
